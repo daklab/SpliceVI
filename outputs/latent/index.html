@@ -328,6 +328,26 @@
     
     
       <li class="md-tabs__item">
+        <a href="../../tutorials/finetune_decoders_new_atlas/" class="md-tabs__link">
+          
+  
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
         <a href="../../api/splicevi/" class="md-tabs__link">
           
   
@@ -687,17 +707,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#imputed-psi-values" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Imputed PSI values
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -800,7 +809,7 @@
   <span class="md-ellipsis">
     
   
-    API Reference
+    Tutorials
   
 
     
@@ -813,6 +822,93 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/finetune_decoders_new_atlas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transferring a SpliceVI model to a new, sparse atlas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -922,17 +1018,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#imputed-psi-values" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Imputed PSI values
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -995,14 +1080,7 @@
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">sc</span><span class="o">.</span><span class="n">tl</span><span class="o">.</span><span class="n">umap</span><span class="p">(</span><span class="n">rna</span><span class="p">)</span>
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="n">sc</span><span class="o">.</span><span class="n">pl</span><span class="o">.</span><span class="n">umap</span><span class="p">(</span><span class="n">rna</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">&quot;cell_type&quot;</span><span class="p">)</span>
 </code></pre></div>
-<hr />
-<h2 id="imputed-psi-values">Imputed PSI values</h2>
-<p>The model also gives imputed junction usage (PSI) for every cell and junction.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">psi</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">get_normalized_splicing_DM</span><span class="p">()</span>   <span class="c1"># (cells × junctions), posterior mean given the cell&#39;s reads</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">psi_decoder</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">get_normalized_splicing</span><span class="p">()</span>   <span class="c1"># the decoder&#39;s prediction from the latent alone</span>
-</code></pre></div>
-<p><code>get_normalized_splicing_DM</code> combines the decoder's prediction with the cell's own reads, and is the estimate
-differential splicing uses by default. See <a href="../imputed/">Imputed Splicing &amp; Expression</a> for both.</p>
+<p>Imputed junction usage (PSI) and expression for every cell are described in <a href="../imputed/">Imputed Splicing &amp; Expression</a>.</p>
 
 
 

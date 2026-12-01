@@ -328,6 +328,26 @@
     
     
       <li class="md-tabs__item">
+        <a href="../tutorials/finetune_decoders_new_atlas/" class="md-tabs__link">
+          
+  
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
         <a href="../api/splicevi/" class="md-tabs__link">
           
   
@@ -884,7 +904,7 @@
   <span class="md-ellipsis">
     
   
-    API Reference
+    Tutorials
   
 
     
@@ -897,6 +917,93 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/finetune_decoders_new_atlas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transferring a SpliceVI model to a new, sparse atlas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1127,7 +1234,7 @@
 
 
 <h1 id="splicevi-mudata-object">SpliceVI MuData Object</h1>
-<p>SpliceVI takes a <a href="https://mudata.readthedocs.io/">MuData</a> object as input, with two modalities keyed <code>"rna"</code> and <code>"splicing"</code>. This page describes the required structure of each modality and how the MuData is assembled from raw inputs.</p>
+<p>SpliceVI takes a <a href="https://mudata.readthedocs.io/">MuData</a> object as input, with two modalities keyed <code>"rna"</code> and <code>"splicing"</code>. This page describes the structure of each modality and how the MuData is assembled from raw inputs. The model requires the RNA layer <code>length_norm</code>, <code>obsm["X_library_size"]</code>, the four splicing layers below and <code>var["event_id"]</code> (or the other names passed to <code>setup_mudata</code>). The other fields listed here are typical but optional.</p>
 <hr />
 <h2 id="overview">Overview</h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>MuData
@@ -1147,7 +1254,7 @@
 <tbody>
 <tr>
 <td><code>.X</code></td>
-<td>Raw gene expression counts <code>(cells × genes)</code>, integer dtype</td>
+<td>Raw gene expression counts <code>(cells × genes)</code>, integer dtype (optional, not read by the model)</td>
 </tr>
 <tr>
 <td><code>.layers["length_norm"]</code></td>
@@ -1155,11 +1262,11 @@
 </tr>
 <tr>
 <td><code>.var["gene_id"]</code></td>
-<td>Ensembl gene ID</td>
+<td>Ensembl gene ID (optional)</td>
 </tr>
 <tr>
 <td><code>.var["modality"]</code></td>
-<td><code>"Gene_Expression"</code></td>
+<td><code>"Gene_Expression"</code> (optional)</td>
 </tr>
 <tr>
 <td><code>.obsm["X_library_size"]</code></td>
@@ -1171,7 +1278,7 @@
 <p>The <code>length_norm</code> layer is computed as follows.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>length_norm = (raw_counts / transcript_length) × median(transcript_length across all genes)
 </code></pre></div>
-<p>This corrects for transcript length while keeping values on a count-like scale for the count likelihood (zero-inflated negative binomial by default).</p>
+<p>This corrects for transcript length while keeping values on a count-like scale for the count likelihood (zero-inflated negative binomial by default). For 3′ UMI data, store the raw UMI counts in this layer without length normalization, as the paper did for the EasySci atlas (a 3′ tag count does not grow with transcript length).</p>
 <hr />
 <h2 id="splicing-modality-mdatasplicing">Splicing modality (<code>mdata["splicing"]</code>)</h2>
 <p>The splicing AnnData follows the <a href="https://daklab.github.io/LeafletFA/data-layer/splicingdataset/">SplicingDataset format</a> defined by LeafletFA. It needs these two layers of read counts.</p>
@@ -1196,7 +1303,7 @@
 </tr>
 </tbody>
 </table>
-<p>Two more layers are computed from them when the MuData is assembled.</p>
+<p>Compute two more layers from them before running <code>setup_mudata</code> (SpliceVI does not build them).</p>
 <table>
 <thead>
 <tr>
@@ -1219,9 +1326,9 @@
 </tbody>
 </table>
 <h3 id="what-is-an-atse">What is an ATSE?</h3>
-<p>An <strong>alternative transcript structure event (ATSE)</strong> is a group of junctions in a gene that compete at shared splice sites. Two junctions belong to the same ATSE if they share a donor or an acceptor site (connected through other junctions of the ATSE). A cassette exon, for example, is one ATSE with a skipping junction and two inclusion junctions. Junctions that share no splice site with another junction are not part of any ATSE. All junctions of the same ATSE share the same <code>cell_by_cluster_matrix</code> value within a cell, and the model's junction usages within an ATSE sum to 1.</p>
+<p>An <strong>alternative transcript structure event (ATSE)</strong> is a group of junctions in a gene that compete at shared splice sites (a connected component of the gene's junctions). Two junctions belong to the same ATSE if they share a donor or an acceptor site (connected through other junctions of the ATSE). A cassette exon, for example, is one ATSE with a skipping junction and two inclusion junctions. Junctions that share no splice site with another junction are not part of any ATSE. All junctions of the same ATSE share the same <code>cell_by_cluster_matrix</code> value within a cell, and the model's junction usages within an ATSE sum to 1.</p>
 <h3 id="psi-mask">PSI mask</h3>
-<p>The <code>psi_mask</code> tells the model which values are observed. SpliceVI's partial encoder processes <strong>only observed junctions</strong> (mask = 1) in each cell and ignores positions where <code>psi_mask = 0</code>, and the splicing likelihood is evaluated on observed ATSEs only. Unobserved junctions are therefore treated as missing, not as zero usage. </p>
+<p>The <code>psi_mask</code> tells the model which values are observed. SpliceVI's partial encoder processes <strong>only observed junctions</strong> (mask = 1) in each cell and ignores positions where <code>psi_mask = 0</code>, and the splicing likelihood is evaluated on observed ATSEs only. Unobserved junctions are therefore treated as missing, not as zero usage.</p>
 <h3 id="var-metadata">var metadata</h3>
 <table>
 <thead>
@@ -1279,7 +1386,7 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">mudata</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">splicevi</span><span class="w"> </span><span class="kn">import</span> <span class="n">SPLICEVI</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">mdata</span> <span class="o">=</span> <span class="n">mudata</span><span class="o">.</span><span class="n">read_h5mu</span><span class="p">(</span><span class="s2">&quot;train_70_30_combined.h5mu&quot;</span><span class="p">)</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">mdata</span> <span class="o">=</span> <span class="n">mudata</span><span class="o">.</span><span class="n">read_h5mu</span><span class="p">(</span><span class="s2">&quot;train_data.h5mu&quot;</span><span class="p">)</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="c1"># The layer and modality names above are the defaults, so only the batch key is given here.</span>
 <a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="n">SPLICEVI</span><span class="o">.</span><span class="n">setup_mudata</span><span class="p">(</span><span class="n">mdata</span><span class="p">,</span> <span class="n">batch_key</span><span class="o">=</span><span class="s2">&quot;mouse.id&quot;</span><span class="p">)</span>

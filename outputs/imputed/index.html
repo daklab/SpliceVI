@@ -328,6 +328,26 @@
     
     
       <li class="md-tabs__item">
+        <a href="../../tutorials/finetune_decoders_new_atlas/" class="md-tabs__link">
+          
+  
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
         <a href="../../api/splicevi/" class="md-tabs__link">
           
   
@@ -811,7 +831,7 @@
   <span class="md-ellipsis">
     
   
-    API Reference
+    Tutorials
   
 
     
@@ -824,6 +844,93 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/finetune_decoders_new_atlas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transferring a SpliceVI model to a new, sparse atlas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -979,7 +1086,7 @@
 <p>A trained model can be applied to other cells with the same genes and junctions as the training data, such as held-out test cells, without retraining. The model's learned parameters stay fixed. For data from a different protocol, the paper first fine-tunes the model's decoders on the new data (<code>finetune_decoders</code>).</p>
 <hr />
 <h2 id="normalized-expression">Normalized expression</h2>
-<p><code>get_normalized_expression</code> returns the decoder-predicted normalized expression for each gene, analogous to scVI's <span class="arithmatex">\(\rho_n\)</span>. This is the per-gene fraction of total expression predicted by the model, averaged over posterior samples if requested.</p>
+<p><code>get_normalized_expression</code> returns the decoder-predicted normalized expression for each gene, analogous to scVI's <span class="arithmatex">\(\rho_n\)</span>. This is the expression per unit of library size, averaged over posterior samples if requested. Because the observed library size is the size factor, the decoder's scale is a softplus rather than a softmax over genes, so the values do not sum to 1 over genes.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">expr</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">get_normalized_expression</span><span class="p">(</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">adata</span><span class="o">=</span><span class="n">mdata</span><span class="p">,</span>          <span class="c1"># can be held-out data not seen during training</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">n_samples</span><span class="o">=</span><span class="mi">25</span><span class="p">,</span>
@@ -992,7 +1099,7 @@
 quantity by default (<code>norm_expression_function="zinb_expected"</code>).</p>
 <hr />
 <h2 id="normalized-splicing-decoder-output">Normalized splicing (decoder output)</h2>
-<p><code>get_normalized_splicing</code> returns the raw decoder-predicted PSI (<span class="arithmatex">\(p_{nj}\)</span>) for each junction, the model's prediction based solely on the latent representation, before any smoothing toward observed counts.</p>
+<p><code>get_normalized_splicing</code> returns the raw decoder-predicted PSI (<span class="arithmatex">\(p_{nj}\)</span>) for each junction, the model's prediction from the latent representation (plus the decoder's depth and batch inputs), without the cell's own reads on the ATSE. In the paper, imputed PSI is this decoded PSI, with the ATSE masked from the encoder.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">psi</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">get_normalized_splicing</span><span class="p">(</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="n">adata</span><span class="o">=</span><span class="n">mdata</span><span class="p">,</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="n">n_samples</span><span class="o">=</span><span class="mi">25</span><span class="p">,</span>

@@ -326,6 +326,26 @@
     
     
       <li class="md-tabs__item">
+        <a href="tutorials/finetune_decoders_new_atlas/" class="md-tabs__link">
+          
+  
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
         <a href="api/splicevi/" class="md-tabs__link">
           
   
@@ -815,7 +835,7 @@
   <span class="md-ellipsis">
     
   
-    API Reference
+    Tutorials
   
 
     
@@ -828,6 +848,93 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="tutorials/finetune_decoders_new_atlas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transferring a SpliceVI model to a new, sparse atlas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -993,10 +1100,10 @@
 <h1 id="splicevi">SpliceVI</h1>
 <p>SpliceVI is a multimodal variational autoencoder that jointly models <strong>gene expression</strong> and <strong>alternative splicing</strong> (junction usage / PSI) from single-cell data. It learns a joint low-dimensional representation of cells from both modalities, imputes junction usage, and tests for differential splicing and expression between groups of cells. In sparse atlases it can find splicing differences that pseudobulk tests have too few reads to assess.</p>
 <h2 id="ecosystem-overview">Ecosystem overview</h2>
-<p>SpliceVI and LeafletFA read the same splicing format, <strong>SplicingDataset</strong>, which ATSEmapper builds from junction reads.</p>
+<p>SpliceVI and LeafletFA read the same splicing format, <strong>SplicingDataset</strong>, which holds the per-cell junction and ATSE read counts for the ATSEs that ATSEmapper defines.</p>
 <pre class="mermaid"><code>flowchart TD
     A[BAM files per cell] --&gt; B[regtools junction extract]
-    B --&gt; C[ATSEmapper]
+    B --&gt; C["ATSEmapper\n(table of ATSEs)"]
     C --&gt; D["SplicingDataset.h5ad\ncell_by_junction_matrix\ncell_by_cluster_matrix"]
     D --&gt; E[LeafletFA]
     D --&gt; F[SpliceVI]
@@ -1014,13 +1121,13 @@
 <tbody>
 <tr>
 <td><strong>ATSEmapper</strong></td>
-<td>BAM files → SplicingDataset</td>
+<td>regtools junction files → table of ATSEs</td>
 <td><a href="https://github.com/daklab/ATSEmapper">daklab/ATSEmapper</a></td>
 <td></td>
 </tr>
 <tr>
 <td><strong>LeafletFA</strong></td>
-<td>Beta-Dirichlet factor model for splicing programs</td>
+<td>Bayesian factor model of junction usage, with a Dirichlet-multinomial likelihood over the junction counts of each ATSE</td>
 <td><a href="https://github.com/daklab/LeafletFA">daklab/LeafletFA</a></td>
 <td><a href="https://daklab.github.io/LeafletFA">docs</a></td>
 </tr>
@@ -1032,7 +1139,7 @@
 </tr>
 </tbody>
 </table>
-<p>ATSEmapper groups the junctions found by regtools into ATSEs and writes the read counts in this format.</p>
+<p>ATSEmapper groups the junctions found by regtools into ATSEs and writes them as a table (one row per ATSE, with junction coordinates, gene annotation and splice site usage). The per-cell junction and ATSE count matrices in the SplicingDataset format are then built with LeafletFA's utilities (see the <a href="https://daklab.github.io/LeafletFA/data-layer/splicingdataset/">SplicingDataset</a> documentation).</p>
 <h2 id="quick-install">Quick install</h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/daklab/SpliceVI.git
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span>SpliceVI

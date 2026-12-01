@@ -16,7 +16,7 @@
         <link rel="prev" href="../imputed/">
       
       
-        <link rel="next" href="../../api/splicevi/">
+        <link rel="next" href="../../tutorials/finetune_decoders_new_atlas/">
       
       
         
@@ -313,6 +313,26 @@
   
   
   Outputs
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/finetune_decoders_new_atlas/" class="md-tabs__link">
+          
+  
+  
+  Tutorials
 
         </a>
       </li>
@@ -839,7 +859,7 @@
   <span class="md-ellipsis">
     
   
-    API Reference
+    Tutorials
   
 
     
@@ -852,6 +872,93 @@
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/finetune_decoders_new_atlas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transferring a SpliceVI model to a new, sparse atlas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1042,21 +1149,24 @@
 <li><strong>Compute a per-feature effect size</strong> from those posterior samples</li>
 <li><strong>Estimate the posterior probability</strong> that the effect size is at least <span class="arithmatex">\(\delta\)</span> in one direction (the <code>"change"</code> mode)</li>
 </ol>
-<p>Each feature is scored by the larger of the two one-sided probabilities, and its log Bayes factor follows from it,</p>
+<p>Each feature is scored by the larger of the two one-sided probabilities, and its log Bayes factor follows from it, with the sign of the
+more likely direction,</p>
 <div class="arithmatex">\[
 p = \max\{P(\Delta \geq \delta \mid \text{data}),\ P(\Delta \leq -\delta \mid \text{data})\}, \qquad
-\text{BF} = \log \frac{p}{1 - p}
+\text{BF} = \pm \log \frac{p}{1 - p}
 \]</div>
-<p>Features are called at a posterior expected false discovery rate (default 5%). The calls are the largest set of
-features, taken in order of decreasing <span class="arithmatex">\(p\)</span>, whose mean <span class="arithmatex">\(1 - p\)</span> is at most that rate.</p>
+<p>Significance is set at a posterior expected false discovery rate (default 5%). The DS junctions (or DE genes) are the
+largest set of features, taken in order of decreasing <span class="arithmatex">\(p\)</span>, whose mean <span class="arithmatex">\(1 - p\)</span> is at most that rate.</p>
 <hr />
 <h2 id="differential-expression">Differential Expression</h2>
 <p>DE compares <strong>normalized gene expression</strong> between two groups. By default (<code>norm_expression_function="zinb_expected"</code>) this is the ZINB expected expression, (1 − dropout probability) × the decoder output (<code>get_normalized_expression(expected=True)</code>, see <a href="../imputed/">Imputed Splicing &amp; Expression</a>). With a ZINB likelihood the dropout probability can absorb part of a difference between groups, which the decoder output alone then misses. <code>norm_expression_function="decoder"</code> compares the decoder output, as scVI and MultiVI do, and <code>"zinb_posterior_mean"</code> and <code>"zinb_posterior_sample"</code> use each cell's ZINB posterior given its observed counts.</p>
-<p>The <strong>effect size</strong> follows the standard scVI convention, a log-fold change,</p>
+<p>The <strong>effect size</strong> follows the standard scVI convention, a log-fold change computed for each paired draw,</p>
 <div class="arithmatex">\[
-\text{LFC} = \log_2(\hat{x}^{(2)}_g + \epsilon) - \log_2(\hat{x}^{(1)}_g + \epsilon)
+\text{LFC} = \log_2(\hat{x}^{(1)}_g + \epsilon) - \log_2(\hat{x}^{(2)}_g + \epsilon)
 \]</div>
-<p>where <span class="arithmatex">\(\hat{x}^{(k)}_g\)</span> is the posterior mean normalized expression for gene <span class="arithmatex">\(g\)</span> in group <span class="arithmatex">\(k\)</span>.</p>
+<p>where <span class="arithmatex">\(\hat{x}^{(k)}_g\)</span> is the normalized expression of gene <span class="arithmatex">\(g\)</span> drawn for group <span class="arithmatex">\(k\)</span>. A positive LFC means higher
+expression in group 1, and <code>lfc_mean</code> is the mean over the draws. Differential splicing uses the opposite order (group 2
+minus group 1).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">de_results</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">differential_expression</span><span class="p">(</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">adata</span><span class="o">=</span><span class="n">mdata</span><span class="p">,</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">groupby</span><span class="o">=</span><span class="s2">&quot;cell_type&quot;</span><span class="p">,</span>
@@ -1099,11 +1209,11 @@ features, taken in order of decreasing <span class="arithmatex">\(p\)</span>, wh
 </tr>
 <tr>
 <td><code>is_ds_fdr</code></td>
-<td>Boolean FDR-controlled call at <code>fdr_target</code></td>
+<td>True for DS junctions, significant at <code>fdr_target</code></td>
 </tr>
 <tr>
 <td><code>bayes_factor</code></td>
-<td>Log Bayes factor</td>
+<td>Signed log Bayes factor, <span class="arithmatex">\(\pm\log(p/(1-p))\)</span>, positive when PSI is higher in group 2</td>
 </tr>
 <tr>
 <td><code>effect_size</code></td>
@@ -1123,17 +1233,18 @@ features, taken in order of decreasing <span class="arithmatex">\(p\)</span>, wh
 </tr>
 <tr>
 <td><code>n_obs_group1</code> / <code>n_obs_group2</code></td>
-<td>Number of cells with observed data per junction per group</td>
+<td>Number of cells per group with reads on the junction's ATSE</td>
 </tr>
 </tbody>
 </table>
 <hr />
 <h2 id="notes">Notes</h2>
 <ul>
-<li>The paper keeps a differential splicing call only when its ATSE has reads in at least three cells (or metacells) of each group. Apply this with <code>splicevi.filter_read_support(ds_results, min_units=3)</code>, which does not change the FDR calls themselves</li>
-<li>Both methods support <code>batch_correction=True</code> to marginalize over batch effects when comparing groups</li>
-<li><code>proba_ds</code> / <code>proba_de</code> are Monte Carlo estimates. Pass <code>seed=</code> (for example <code>seed=0</code>) to get the same table on repeated calls</li>
-<li>Features with equal posterior probability keep their order in the data, both in the row order of the DE table and in which of them are called when they are tied at the FDR cutoff, so the calls are the same on every machine</li>
+<li>In the paper, a DS junction is kept only when its ATSE has reads in at least three cells (metacells for metacell data) of each group (read-supported). Apply this with <code>splicevi.filter_read_support(ds_results, min_units=3)</code>, which does not change which junctions are significant.</li>
+<li>In the paper, the decoders' depth inputs were fixed at the training mean in every comparison between groups. <code>differential_splicing</code> and <code>differential_expression</code> use each cell's own depth inputs, except in a model fine-tuned with <code>finetune_decoders</code>, where they are already fixed.</li>
+<li>Both methods support <code>batch_correction=True</code> to marginalize over batch effects when comparing groups.</li>
+<li><code>proba_ds</code> / <code>proba_de</code> are Monte Carlo estimates. Pass <code>seed=</code> (for example <code>seed=0</code>) to get the same table every time.</li>
+<li>Features with equal posterior probability keep their order in the data, both in the row order of the DE table and in which of them are significant when they are tied at the FDR cutoff, so the results are the same on every machine.</li>
 </ul>
 
 
