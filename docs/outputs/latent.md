@@ -33,16 +33,4 @@ sc.tl.umap(rna)
 sc.pl.umap(rna, color="cell_type")
 ```
 
----
-
-## Imputed PSI values
-
-The model also gives imputed junction usage (PSI) for every cell and junction.
-
-```python
-psi = model.get_normalized_splicing_DM()   # (cells × junctions), posterior mean given the cell's reads
-psi_decoder = model.get_normalized_splicing()   # the decoder's prediction from the latent alone
-```
-
-`get_normalized_splicing_DM` combines the decoder's prediction with the cell's own reads, and is the estimate
-differential splicing uses by default. See [Imputed Splicing & Expression](imputed.md) for both.
+Imputed junction usage (PSI) and expression for every cell are described in [Imputed Splicing & Expression](imputed.md).

@@ -8,7 +8,7 @@ usage is modelled with a Dirichlet-multinomial likelihood over the junctions of 
 event (ATSE), and the splicing encoder only reads the junctions observed in each cell. With a trained model you can
 
 - embed cells in a joint, expression-only or splicing-only latent space,
-- impute junction usage (PSI) and expression for every cell, including junctions without reads,
+- impute junction usage (PSI) and expression for every cell, including ATSEs without reads,
 - test for differential splicing and differential expression between groups of cells, and
 - transfer a model trained on a deep atlas to a sparse one by fine-tuning its decoders.
 
@@ -49,7 +49,7 @@ Optional extras: `pip install -e ".[test]"` (pytest), `".[tutorials]"` (scanpy, 
 
 ```python
 import mudata
-from splicevi import SPLICEVI
+from splicevi import SPLICEVI, filter_read_support
 
 mdata = mudata.read_h5mu("train_data.h5mu")
 
@@ -65,17 +65,27 @@ model.save("models/my_model")
 latent_joint = model.get_latent_representation()                          # both modalities
 latent_splicing = model.get_latent_representation(modality="splicing")    # or "expression"
 
-# Imputed junction usage (cells x junctions): posterior mean PSI given each cell's reads
+# Junction usage (cells x junctions): posterior mean PSI given each cell's reads
 psi = model.get_normalized_splicing_DM()
+# Decoded junction usage from the latent, without the cell's reads on the ATSE (the paper's imputed PSI was this,
+# with the ATSE masked from the encoder)
+psi_decoded = model.get_normalized_splicing()
 
 # Differential splicing and expression between two groups of cells
 ds = model.differential_splicing(groupby="cell_type", group1="Neuron", group2="Astrocyte", seed=0)
 de = model.differential_expression(groupby="cell_type", group1="Neuron", group2="Astrocyte", seed=0)
-ds_junctions = ds[ds["is_ds_fdr"]]      # DS junctions at 5% FDR (|delta PSI| > 0.1)
+# DS junctions: expected FDR 0.05, ΔPSI threshold 0.1, read-supported, as in the paper
+ds_junctions = filter_read_support(ds[ds["is_ds_fdr"]])
 de_genes = de[de["is_de_fdr_0.05"]]     # DE genes at 5% FDR
 ```
 
 A saved model is loaded with `SPLICEVI.load("models/my_model", adata=mdata)`.
+
+---
+
+## Tutorial
+
+The tutorial [`docs/tutorials/finetune_decoders_new_atlas.ipynb`](docs/tutorials/finetune_decoders_new_atlas.ipynb) takes a SpliceVI model pretrained on the Allen Brain atlas and fine-tunes its decoders on a query, a subset of the EasySci atlas used in the paper (oligodendrocytes, Purkinje neurons and cortical projection neurons), with a small subset of the Allen Brain reference cells, then uses the finetuned model to infer splicing across all cells and show known splicing differences between brain cell types from the paper. Its input data is on Zenodo ([doi:10.5281/zenodo.24699954](https://doi.org/10.5281/zenodo.24699954)).
 
 ---
 
@@ -102,16 +112,20 @@ junction read counts, is on the [data format page](https://daklab.github.io/Spli
 ## Main settings
 
 - **Defaults.** `SPLICEVI(...)`, `train()`, `differential_splicing()` and `differential_expression()` default to the
-  paper's settings. `SPLICEVI.preset("paper", atlas="tms")` returns them as dictionaries, with the variant used for the
-  Tabula Muris Senis models (batch correction over mice); `SPLICEVI.preset("sparse")` gives the settings of the models
-  for sparse data.
+  paper's model, training and test settings. `SPLICEVI.preset("paper", atlas="tms")` returns them as dictionaries,
+  with the variant used for the Tabula Muris Senis models (batch correction over mice). `SPLICEVI.preset("sparse")`
+  gives the settings of the models for sparse data.
+- **Depth inputs in comparisons.** In the paper, the decoders' depth inputs were fixed at the training mean in every
+  comparison between groups. `differential_splicing` and `differential_expression` use each cell's own depth inputs,
+  except in a model fine-tuned with `finetune_decoders`, where they are already fixed.
 - **Differential splicing** compares junction usage between the groups. Each junction is scored by the posterior
   probability that ΔPSI is at least `delta` (default 0.1) in one direction, and DS junctions are those significant at a posterior
   expected false discovery rate of `fdr_target` (default 0.05). By default
   each Monte Carlo sample draws every cell's PSI from its Dirichlet-multinomial posterior
-  (`norm_splicing_function="dm_posterior_sample"`). `n_obs_group1` / `n_obs_group2` count the cells with reads for the
-  junction; `splicevi.filter_read_support(ds, min_units=3)` keeps junctions with reads in at least 3 cells (or
-  metacells) of each group, as in the paper.
+  (`norm_splicing_function="dm_posterior_sample"`). `n_obs_group1` / `n_obs_group2` count the cells with reads on the
+  junction's ATSE. As in the paper, `splicevi.filter_read_support(ds, min_units=3)` keeps DS junctions whose ATSE has
+  reads in at least 3 cells (metacells for metacell data) of each group (read-supported). It does not change which
+  junctions are significant.
 - **Differential expression** compares the expected expression under the zero-inflated negative binomial
   (`norm_expression_function="zinb_expected"`). The dropout probability can absorb part of a difference between groups,
   and this setting largely corrects the fold changes that the decoder output alone would shrink.
@@ -119,7 +133,8 @@ junction read counts, is on the [data format page](https://daklab.github.io/Spli
   every run. Setting `scvi.settings.seed` before building the model makes training repeatable on the same machine
   (results on a GPU can still differ slightly between runs).
 - **Transfer to a sparse atlas.** `model.finetune_decoders(query_mdata, reference_mdata)` adapts a trained model to new
-  data by training only its decoders (and a technology covariate) while keeping the latent space fixed.
+  data by training only its decoders (and a technology covariate) while keeping the latent space fixed. The [tutorial](#tutorial)
+  shows each step.
 
 ---
 

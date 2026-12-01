@@ -14,11 +14,12 @@ Both DE and DS use `_de_core` from scvi-tools internally, in three steps.
 2. **Compute a per-feature effect size** from those posterior samples
 3. **Estimate the posterior probability** that the effect size is at least $\delta$ in one direction (the `"change"` mode)
 
-Each feature is scored by the larger of the two one-sided probabilities, and its log Bayes factor follows from it,
+Each feature is scored by the larger of the two one-sided probabilities, and its log Bayes factor follows from it, with the sign of the
+more likely direction,
 
 $$
 p = \max\{P(\Delta \geq \delta \mid \text{data}),\ P(\Delta \leq -\delta \mid \text{data})\}, \qquad
-\text{BF} = \log \frac{p}{1 - p}
+\text{BF} = \pm \log \frac{p}{1 - p}
 $$
 
 Significance is set at a posterior expected false discovery rate (default 5%). The DS junctions (or DE genes) are the
@@ -30,13 +31,15 @@ largest set of features, taken in order of decreasing $p$, whose mean $1 - p$ is
 
 DE compares **normalized gene expression** between two groups. By default (`norm_expression_function="zinb_expected"`) this is the ZINB expected expression, (1 − dropout probability) × the decoder output (`get_normalized_expression(expected=True)`, see [Imputed Splicing & Expression](imputed.md)). With a ZINB likelihood the dropout probability can absorb part of a difference between groups, which the decoder output alone then misses. `norm_expression_function="decoder"` compares the decoder output, as scVI and MultiVI do, and `"zinb_posterior_mean"` and `"zinb_posterior_sample"` use each cell's ZINB posterior given its observed counts.
 
-The **effect size** follows the standard scVI convention, a log-fold change,
+The **effect size** follows the standard scVI convention, a log-fold change computed for each paired draw,
 
 $$
-\text{LFC} = \log_2(\hat{x}^{(2)}_g + \epsilon) - \log_2(\hat{x}^{(1)}_g + \epsilon)
+\text{LFC} = \log_2(\hat{x}^{(1)}_g + \epsilon) - \log_2(\hat{x}^{(2)}_g + \epsilon)
 $$
 
-where $\hat{x}^{(k)}_g$ is the posterior mean normalized expression for gene $g$ in group $k$.
+where $\hat{x}^{(k)}_g$ is the normalized expression of gene $g$ drawn for group $k$. A positive LFC means higher
+expression in group 1, and `lfc_mean` is the mean over the draws. Differential splicing uses the opposite order (group 2
+minus group 1).
 
 ```python
 de_results = model.differential_expression(
@@ -80,18 +83,19 @@ ds_results = model.differential_splicing(
 |--------|-------------|
 | `proba_ds` | Posterior probability of differential splicing |
 | `is_ds_fdr` | True for DS junctions, significant at `fdr_target` |
-| `bayes_factor` | Log Bayes factor |
+| `bayes_factor` | Signed log Bayes factor, $\pm\log(p/(1-p))$, positive when PSI is higher in group 2 |
 | `effect_size` | $\hat{\psi}^{(2)} - \hat{\psi}^{(1)}$ (model posterior means) |
 | `emp_effect` | Empirical $\bar{\psi}^{(2)} - \bar{\psi}^{(1)}$ from observed PSI values |
 | `est_prob1` / `est_prob2` | Model posterior mean PSI per group |
 | `emp_prob1` / `emp_prob2` | Empirical mean PSI per group (observed cells only) |
-| `n_obs_group1` / `n_obs_group2` | Number of cells with observed data per junction per group |
+| `n_obs_group1` / `n_obs_group2` | Number of cells per group with reads on the junction's ATSE |
 
 ---
 
 ## Notes
 
-- In the paper, a DS junction enters validation only when its ATSE has reads in at least three cells (or metacells) of each group. Apply this with `splicevi.filter_read_support(ds_results, min_units=3)`, which does not change which junctions are significant
-- Both methods support `batch_correction=True` to marginalize over batch effects when comparing groups
-- `proba_ds` / `proba_de` are Monte Carlo estimates. Pass `seed=` (for example `seed=0`) to get the same table every time
-- Features with equal posterior probability keep their order in the data, both in the row order of the DE table and in which of them are significant when they are tied at the FDR cutoff, so the results are the same on every machine
+- In the paper, a DS junction is kept only when its ATSE has reads in at least three cells (metacells for metacell data) of each group (read-supported). Apply this with `splicevi.filter_read_support(ds_results, min_units=3)`, which does not change which junctions are significant.
+- In the paper, the decoders' depth inputs were fixed at the training mean in every comparison between groups. `differential_splicing` and `differential_expression` use each cell's own depth inputs, except in a model fine-tuned with `finetune_decoders`, where they are already fixed.
+- Both methods support `batch_correction=True` to marginalize over batch effects when comparing groups.
+- `proba_ds` / `proba_de` are Monte Carlo estimates. Pass `seed=` (for example `seed=0`) to get the same table every time.
+- Features with equal posterior probability keep their order in the data, both in the row order of the DE table and in which of them are significant when they are tied at the FDR cutoff, so the results are the same on every machine.

@@ -81,12 +81,12 @@ def _significant_at_fdr(posterior_probabilities: pd.Series, fdr: float) -> pd.Se
 
 
 def _sort_and_flag_stably(result: pd.DataFrame, feature_names, mode: str, fdr: float) -> pd.DataFrame:
-    """Re-sort a ``_de_core`` table and recompute its FDR flags with stable sorts (see :func:`_significant_at_fdr`).
+    """Re-sort a ``_de_core`` table and recompute its FDR flags with stable sorts (see ``_significant_at_fdr``).
 
     ``_de_core`` returns each comparison sorted by ``proba_de`` (or ``bayes_factor`` in ``"vanilla"`` mode) with an
     unstable sort. Here each comparison is put back in feature order and sorted again with a stable sort, so that tied
-    features keep their feature order, and the FDR flags are recomputed with :func:`_significant_at_fdr`. All other values are
-    unchanged.
+    features keep their feature order, and the FDR flags are recomputed with ``_significant_at_fdr``. All other values
+    are unchanged.
     """
     sort_column = "proba_de" if mode == "change" else "bayes_factor"
     flag_column = f"is_de_fdr_{fdr}"
@@ -312,19 +312,22 @@ class MyAdvTrainingPlan(AdversarialTrainingPlan):
 class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin):
     """Joint model of gene expression and alternative splicing (junction usage) in single cells.
 
-    SPLICEVI learns one latent space from both modalities: an expression encoder and a splicing encoder each give a
+    SPLICEVI learns one latent space from both modalities. An expression encoder and a splicing encoder each give a
     posterior over the latent space, the two are mixed into a joint posterior, and one decoder per modality
     reconstructs the data (zero-inflated negative binomial for expression, Dirichlet-multinomial over the junctions of
-    each ATSE for splicing). It wraps the :class:`~splicevi.splicevae.SPLICEVAE` module.
+    each ATSE for splicing). It wraps the ``SPLICEVAE`` module (``splicevi.splicevae.SPLICEVAE``).
 
     The defaults are the settings of the paper's models, so ``SPLICEVI(mdata)`` followed by ``model.train()`` trains
-    the paper's model. :meth:`preset` returns the same settings as dictionaries, with the variants for a batch key
-    (``atlas="tms"``) and for a reference plus a sparse atlas (``"sparse"``, ``joint=True``). 
+    the paper's model. ``preset`` returns the same settings as dictionaries, with the variants for a batch key
+    (``atlas="tms"``) and for a reference plus a sparse atlas (``"sparse"``, ``joint=True``). In the paper, the
+    decoders' depth inputs were also fixed at the training mean in every comparison between groups.
+    ``differential_splicing`` and ``differential_expression`` use each cell's own depth inputs, except in a model
+    fine-tuned with ``finetune_decoders``, where they are already fixed.
 
     Parameters
     ----------
     adata
-        MuData object with the modalities ``"rna"`` and ``"splicing"``, registered with :meth:`setup_mudata`.
+        MuData object with the modalities ``"rna"`` and ``"splicing"``, registered with ``setup_mudata``.
     n_genes
         Number of genes. Taken from the registered data when left as None.
     n_junctions
@@ -335,7 +338,7 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
         * ``"equal"`` (default): equal weight per modality,
         * ``"universal"``: one learned weight per modality,
         * ``"cell"``: learned weights per cell,
-        * ``"concatenate"``: no mixing; the two latents are concatenated,
+        * ``"concatenate"``: no mixing, the two latents are concatenated,
         * ``"per_dimension_weighted_average"``: one learned splicing weight per latent dimension (expression weight =
           1 - splicing weight), constrained so that the mean weight stays at 0.5.
     modality_penalty
@@ -369,17 +372,17 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
     fully_paired
         If True, the model exposes only the joint latent (no latent per modality). Default False.
     **model_kwargs
-        Passed on to :class:`~splicevi.splicevae.SPLICEVAE`.
+        Passed on to ``SPLICEVAE``.
 
     Other Parameters
     ----------------
     variance_mixing
         How the two encoders' variances are combined into the joint posterior variance (every ``modality_weights``
-        except ``"concatenate"``; the joint mean is always the weighted average of the two means):
+        except ``"concatenate"``, and the joint mean is always the weighted average of the two means):
 
         * ``"squared"`` (default): sum(w**2 * v), the variance of a weighted average of independent Gaussians,
         * ``"sqrt_weights"``: for equal/cell/universal weights the MultiVI rule sum(sqrt(w) * v) (about 1.41 times the
-          average variance under equal weights); for ``per_dimension_weighted_average`` (sum(w * std))**2,
+          average variance under equal weights), and for ``per_dimension_weighted_average`` (sum(w * std))**2,
         * ``"linear"``: sum(w * v).
     mask_cells_without_splicing
         If True, cells with no observed junction get no splicing weight in the joint latent and are left out of the
@@ -387,22 +390,22 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
     splicing_loss_type
         Splicing likelihood: ``"dirichlet_multinomial"`` (default), ``"beta_binomial"`` or ``"binomial"``.
     dm_concentration
-        Dirichlet-multinomial concentration: ``"atse"`` (default; one learned concentration per ATSE) or ``"scalar"``
+        Dirichlet-multinomial concentration: ``"atse"`` (default, one learned concentration per ATSE) or ``"scalar"``
         (one shared value).
     splicing_loss_weight
         Multiplier of the splicing reconstruction loss relative to the expression reconstruction loss. Default 1.0.
     lambda_prior
         Weight of the L2 penalty that pulls each learned log-concentration toward 0 (``phi_prior="l2_log"`` only).
-        Default 0.01; 0.0 turns it off.
+        Default 0.01, and 0.0 turns it off.
     phi_floor
         Minimum concentration: ``phi = phi_floor + softplus(log_phi)``. Default 0.0.
     phi_prior
-        Regularizer on the concentration: ``"l2_log"`` (default; see ``lambda_prior``), ``"gamma"`` (Gamma prior on
+        Regularizer on the concentration: ``"l2_log"`` (default, see ``lambda_prior``), ``"gamma"`` (Gamma prior on
         phi with ``phi_prior_shape`` and ``phi_prior_rate``, scaled by 1 / number of cells) or ``"none"``.
     phi_prior_shape, phi_prior_rate
         Shape and rate of the Gamma prior. Defaults 2.0 and 0.1 (mean 20).
     phi_init
-        Starting concentration: ``"constant"`` (default; every ATSE starts at the same value, phi about 4.6),
+        Starting concentration: ``"constant"`` (default, every ATSE starts at the same value, phi about 4.6),
         ``"log100"`` (the same start plus a random draw per ATSE) or ``"prior"`` (a draw from the Gamma prior).
     psi_prior_pseudocount
         Strength of the pseudo-count term on the decoded junction usage: adds
@@ -410,12 +413,12 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
         distributed as the read-weighted population usage of the training data. Dirichlet-multinomial only.
         Default 0.0 (off).
     splicing_encoder_architecture
-        Splicing encoder: ``"partial"`` (default; reads only the observed junctions of each cell) or ``"vanilla"``
+        Splicing encoder: ``"partial"`` (default, reads only the observed junctions of each cell) or ``"vanilla"``
         (scvi-tools ``Encoder`` on the full junction vector).
     splicing_decoder_architecture
-        Splicing decoder: ``"vanilla"`` (default; nonlinear) or ``"linear"``.
+        Splicing decoder: ``"vanilla"`` (default, nonlinear) or ``"linear"``.
     expression_architecture
-        Expression decoder: ``"vanilla"`` (default; nonlinear) or ``"linear"``.
+        Expression decoder: ``"vanilla"`` (default, nonlinear) or ``"linear"``.
     encoder_hidden_dim
         Width of the network after pooling in the partial splicing encoder. Default 128.
     code_dim
@@ -425,29 +428,29 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
     pool_mode
         Pooling over the observed junctions of a cell: ``"mean"`` (default) or ``"sum"``.
     psi_input
-        Input of the partial splicing encoder: ``"deviation"`` (default; each observed junction's usage minus its
+        Input of the partial splicing encoder: ``"deviation"`` (default, each observed junction's usage minus its
         read-weighted population usage, pooled with a fixed divisor so the pooled code does not carry the number of
-        observed junctions; needs ``pool_mode="mean"``) or ``"raw"`` (the observed usage itself).
+        observed junctions, needs ``pool_mode="mean"``) or ``"raw"`` (the observed usage itself).
     decoder_intercept_init
-        Starting bias of the splicing decoder: ``"population"`` (default; set so that the decoder starts at the
+        Starting bias of the splicing decoder: ``"population"`` (default, set so that the decoder starts at the
         read-weighted population usage of the training data) or ``"default"`` (PyTorch's initialization).
     decoder_depth_covariates
         If True (default), both decoders (never the encoders) receive three standardized depth inputs per cell: log1p
         detected genes, log1p observed junctions and log1p library size. Vanilla splicing decoder only.
     max_nobs
-        Largest number of observed (cell, junction) pairs processed in one chunk by the partial encoder; a negative
+        Largest number of observed (cell, junction) pairs processed in one chunk by the partial encoder. A negative
         value (default -1) processes a batch in one chunk.
     n_decoder_covariates
         Number of zero-initialized covariate inputs into the first hidden layer of both decoders. Default 0. Normally
-        left at 0 and added by :meth:`finetune_decoders` (one input, technology); a saved fine-tuned model stores it,
-        so :meth:`load` rebuilds the inputs. Vanilla decoders only.
+        left at 0 and added by ``finetune_decoders`` (one input, technology). A saved fine-tuned model stores it, so
+        ``load`` rebuilds the inputs. Vanilla decoders only.
     initialize_embeddings_from_pca
         If True (default) and the splicing encoder is ``"partial"``, the junction embeddings start from a truncated SVD
         of the junction usage matrix.
 
     Examples
     --------
-    >>> SPLICEVI.setup_mudata(mdata)   # the paper's layer names; add batch_key if there is one
+    >>> SPLICEVI.setup_mudata(mdata)   # the paper's layer names, add batch_key if there is one
     >>> model = SPLICEVI(mdata)
     >>> model.train()
     >>> latent = model.get_latent_representation()
@@ -683,8 +686,8 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
         """Read-weighted population PSI per junction from the registered count layers of the training data.
 
         Sum over cells of the junction counts divided by the sum over cells of the ATSE totals (the ATSE count layer
-        repeats the ATSE total on every junction of the ATSE, so its column sum is the ATSE's read total); 0 for
-        junctions without reads.
+        repeats the ATSE total on every junction of the ATSE, so its column sum is the ATSE's read total), and 0
+        for junctions without reads.
         """
         junction_counts_info = self.adata_manager.data_registry["junc_counts_key"]
         atse_counts_info = self.adata_manager.data_registry["atse_counts_key"]
@@ -731,8 +734,8 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
         logger.info(f"Splicing decoder bias set from the population PSI ({len(p_pop)} junctions)")
 
     def init_psi_prior_from_adata(self) -> None:
-        """Population PSI for the pseudo-count prior (psi_prior_pseudocount > 0): read-weighted population PSI per
-        junction; junctions of ATSEs with no reads in the training data get 1 / (junctions in the ATSE), so the prior
+        """Population PSI for the pseudo-count prior (psi_prior_pseudocount > 0), the read-weighted population PSI per
+        junction. Junctions of ATSEs with no reads in the training data get 1 / (junctions in the ATSE), so the prior
         is a distribution within every ATSE."""
         p_pop = self.population_psi_from_adata()
         splicing_mod_key = self.adata_manager.data_registry["junc_counts_key"].mod_key
@@ -871,11 +874,11 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
         n_steps_kl_warmup, n_epochs_kl_warmup
             KL warm-up length, in steps or in epochs (default 200 epochs).
         adversarial_mixing
-            Whether to train an adversarial batch classifier on the latent space. Default True; it is switched off
-            automatically when the data has a single batch (no batch key), as for the paper's Allen models, and is on
-            with a batch key, as for the paper's TMS models (batch key ``mouse.id``).
+            Whether to train an adversarial batch classifier on the latent space. Default True. It is switched off
+            automatically when the data has a single batch (no batch key), as for the paper's Allen Brain (AB) models,
+            and is on with a batch key, as for the paper's Tabula Muris Senis (TMS) models (batch key ``mouse.id``).
         lr_scheduler_type
-            Learning-rate scheduler: ``"step"`` (default; multiply by ``lr_factor`` every ``step_size`` epochs) or
+            Learning-rate scheduler: ``"step"`` (default, multiply by ``lr_factor`` every ``step_size`` epochs) or
             ``"plateau"`` (reduce on plateau).
         reduce_lr_on_plateau
             If True and using plateau scheduler, enable ReduceLROnPlateau.
@@ -894,12 +897,9 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
         gradient_clipping_max_norm
             Max norm of the gradients to be used in gradient clipping
         disable_cross_gate
-            If True, pin the cross gate open (1.0) for the whole run, including during KL warmup.
-            For non-concatenate ``modality_weights`` this disables the random per-batch
-            single-modality routing (SPLICEVAE.inference()'s warmup_only_splicing), so the joint
-            posterior is the real mixed latent from the start -- ordinary KL warmup, no modality
-            switching. For ``modality_weights="concatenate"`` it also disables the
-            closed-during-warmup cross-term gating. Default False.
+            If True, the joint latent is the mixed posterior from the first step, with no minibatches that use a
+            single modality's posterior during KL warm-up. With ``modality_weights="concatenate"`` the cross terms are
+            also not gated during warm-up. Default False.
         num_workers
             Data-loader worker processes for the training and validation loaders (kept alive across epochs). Batches
             are built in parallel with the GPU step instead of on the main process. Default 0 (main process).
@@ -1105,7 +1105,9 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
     ) -> np.ndarray | pd.DataFrame:
         r"""Returns the normalized (decoded) gene expression.
 
-        This is denoted as :math:`\rho_n` in the scVI paper.
+        Analogous to :math:`\rho_n` in the scVI paper, the expression per unit of library size. Because the observed
+        library size is the size factor, the decoder's scale is a softplus rather than a softmax over genes, so the
+        values do not sum to 1 over genes.
 
         Parameters
         ----------
@@ -1147,7 +1149,7 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
         -------
         If `n_samples` > 1 and `return_mean` is False, then the shape is `(samples, cells, genes)`.
         Otherwise, shape is `(cells, genes)`. In this case, return type is
-        :class:`~pandas.DataFrame` unless `return_numpy` is True.
+        ``pandas.DataFrame`` unless `return_numpy` is True.
         """
         self._check_adata_modality_weights(adata)
         adata = self._validate_anndata(adata)
@@ -1226,7 +1228,8 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
     ) -> np.ndarray | pd.DataFrame:
         r"""Returns the normalized (decoded) splicing probabilities.
 
-        This is denoted as :math:`p_{nj}` in the SPLICEVI model.
+        This is denoted as :math:`p_{nj}` in the SPLICEVI model. It is the decoder's prediction from the latent (plus
+        the decoder's depth and batch inputs), without the cell's own reads on the ATSE.
 
         Parameters
         ----------
@@ -1245,7 +1248,7 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
         junction_list
             Subset of junction names to return. If `None`, returns all junctions.
         use_z_mean
-            If True, use the mean of the latent distribution; otherwise sample.
+            If True, use the mean of the latent distribution, otherwise sample.
         n_samples
             Number of posterior samples to draw. If >1 and `return_mean` is True,
             the result is averaged over draws.
@@ -1254,7 +1257,7 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
         return_mean
             Whether to average over posterior samples when `n_samples>1`.
         return_numpy
-            If True, returns a NumPy array; otherwise a pandas DataFrame.
+            If True, returns a NumPy array, otherwise a pandas DataFrame.
         silent
             If True, suppresses the progress bar.
 
@@ -1345,16 +1348,11 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
     ) -> np.ndarray | pd.DataFrame:
         r"""Returns **DM-normalized** splicing probabilities (PSI*).
 
-        This decodes junction PSI (:math:`p`) and applies a Dirichlet–multinomial
-        posterior mean smoothing per junction:
-        :math:`\psi^\* = (c p + y_j) / (c + n)`,
-        where :math:`y_j` is the observed junction count and :math:`n` is the
-        observed ATSE total for that junction. The concentration :math:`c` is
-        taken from the module:
-        * If ``self.dm_concentration == "atse"``: use the per-ATSE values in
-            ``self.module.log_phi_j`` mapped to per-junction via
-            ``self.module.junc2atse``.
-        * Otherwise: treat ``self.module.log_phi_j`` as a scalar concentration.
+        This decodes junction PSI (:math:`p`) and applies a Dirichlet-multinomial posterior mean smoothing per
+        junction, :math:`\psi^\* = (c p + y_j) / (c + n)`, where :math:`y_j` is the observed junction count and
+        :math:`n` is the observed ATSE total for that junction. The concentration :math:`c` is the learned
+        ``module.get_phi()`` (``phi_floor + softplus(log_phi_j)``), one value per ATSE mapped to its junctions with
+        ``dm_concentration="atse"``, otherwise one shared value.
 
         Parameters
         ----------
@@ -1373,7 +1371,7 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
         junction_list
             Optional subset of junction names to return.
         use_z_mean
-            If True, decode from the mean of the latent; else sample.
+            If True, decode from the mean of the latent, otherwise sample.
         n_samples
             Posterior samples to draw. If >1 and `return_mean` is True, results are
             averaged over samples.
@@ -1382,7 +1380,7 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
         return_mean
             If True and `n_samples` > 1, average samples before returning.
         return_numpy
-            If True, return a NumPy array; else a pandas DataFrame.
+            If True, return a NumPy array, otherwise a pandas DataFrame.
         silent
             If True, disables progress display.
         sample
@@ -1554,7 +1552,7 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
         return_counts: bool = False,
     ) -> np.ndarray | pd.DataFrame:
         r"""Returns **ZINB posterior-mean** normalized expression (the expression analogue of
-        :meth:`get_normalized_splicing_DM`). Only valid for ``gene_likelihood="zinb"``.
+        ``get_normalized_splicing_DM``). Only valid for ``gene_likelihood="zinb"``.
 
         The ZINB is a Gamma-Poisson mixed with a point mass at zero. With decoder mean :math:`\mu`
         (``px_rate``), inverse dispersion :math:`\theta` (``px_r``) and dropout probability
@@ -1562,18 +1560,19 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
         observed count :math:`y` is
 
         * :math:`y > 0`: :math:`E[\lambda \mid y] = \mu (\theta + y) / (\theta + \mu)`, i.e. a weighted average
-          :math:`\tfrac{\theta}{\theta+\mu}\mu + \tfrac{\mu}{\theta+\mu} y` of the decoder and the data;
+          :math:`\tfrac{\theta}{\theta+\mu}\mu + \tfrac{\mu}{\theta+\mu} y` of the decoder and the data,
         * :math:`y = 0`: with :math:`w = P(\text{dropout} \mid y=0) = \pi / (\pi + (1-\pi)(\theta/(\theta+\mu))^\theta)`,
           :math:`E[\lambda \mid 0] = w \mu + (1-w)\, \theta\mu / (\theta+\mu)` (a dropout zero carries no
-          information; a sampling zero pulls the estimate down).
+          information, and a sampling zero pulls the estimate down).
 
         The result is divided by the cell's library factor (``px_rate / px_scale``), so it is on the same
-        scale as :meth:`get_normalized_expression` (``px_scale``) and can replace it in DE. Parameters
-        and return shape are the same as :meth:`get_normalized_expression`, plus:
+        scale as ``get_normalized_expression`` (``px_scale``) and can replace it in DE. Parameters
+        and return shape are the same as ``get_normalized_expression``, plus:
 
         sample
-            If True, return one random draw from the posterior instead of its mean: for y > 0,
-            :math:`\lambda \sim \mathrm{Gamma}(\theta + y,\ \theta/\mu + 1)`; for y = 0, with probability w the prior
+            If True, return one random draw from the posterior instead of its mean. For y > 0 the draw is
+            :math:`\lambda \sim \mathrm{Gamma}(\theta + y,\ \theta/\mu + 1)`, and for y = 0, with probability w the
+            prior
             :math:`\mathrm{Gamma}(\theta, \theta/\mu)` (dropout zero) and otherwise :math:`\mathrm{Gamma}(\theta, \theta/\mu + 1)`
             (Gamma shape / rate). Used by DE with ``norm_expression_function="zinb_posterior_sample"``, so each Monte
             Carlo draw carries the uncertainty of each cell's expression given its counts.
@@ -1686,7 +1685,9 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
     ) -> pd.DataFrame:
         r"""Differential expression analysis.
 
-        Performs differential gene expression analysis using normalized gene expression estimates.
+        Performs differential gene expression analysis using normalized gene expression estimates. Each cell's own depth
+        inputs are used, except in a model fine-tuned with ``finetune_decoders``, where they are fixed. In the paper,
+        the depth inputs were fixed at the training mean in every comparison between groups.
 
         Parameters
         ----------
@@ -1710,13 +1711,13 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
 
             * ``"zinb_expected"`` (default): the ZINB expected expression ``(1 - dropout) * px_scale``. With ZINB the
               dropout probability can absorb part of a difference between groups, which ``px_scale`` alone then
-              misses (on Allen Brain data downsampled to EasySci depth this roughly doubled the fold changes towards
-              the full-depth ones). For a model with ``gene_likelihood="nb"`` or ``"poisson"`` there is no dropout,
-              so this is the decoder output.
-            * ``"decoder"``: the decoder output ``px_scale`` (:meth:`get_normalized_expression`), as in scVI and
+              misses (on Allen Brain (AB) data downsampled to EasySci depth, the median slope of fold changes against
+              full depth rose from 0.32 to 0.63). For a model with ``gene_likelihood="nb"`` or ``"poisson"`` there is
+              no dropout, so this is the decoder output.
+            * ``"decoder"``: the decoder output ``px_scale`` (``get_normalized_expression``), as in scVI and
               MultiVI.
             * ``"zinb_posterior_mean"``: the ZINB posterior mean given each cell's observed counts
-              (:meth:`get_normalized_expression_ZINB`), which weighs in the raw data.
+              (``get_normalized_expression_ZINB``), which weighs in the raw data.
             * ``"zinb_posterior_sample"``: one draw from that posterior per Monte Carlo sample, so per-cell count
               uncertainty enters ``proba_de``.
 
@@ -1824,8 +1825,10 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
     ) -> pd.DataFrame:
         r"""Differential splicing analysis.
 
-        Performs differential junction usage analysis using normalized PSI
-        from the model's splicing decoder.
+        Compares each junction's usage between two groups of cells, by default with draws from each cell's
+        Dirichlet-multinomial posterior (the decoded usage combined with the cell's reads). Each cell's own depth inputs
+        are used, except in a model fine-tuned with ``finetune_decoders``, where they are fixed. In the paper, the depth
+        inputs were fixed at the training mean in every comparison between groups.
 
         Parameters
         ----------
@@ -1849,14 +1852,15 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
 
             * ``"dm_posterior_sample"`` (default): one draw per Monte Carlo sample from each cell's Beta posterior of
               junction usage, which combines the decoded usage (weighted by the ATSE's concentration) with the cell's
-              own reads (:meth:`get_normalized_splicing_DM` with ``sample=True``), so per-cell read uncertainty enters
+              own reads (``get_normalized_splicing_DM`` with ``sample=True``), so per-cell read uncertainty enters
               ``proba_ds``.
             * ``"dm_posterior_mean"``: the mean of that posterior (``sample=False``).
-            * ``"decoder"``: the decoder's junction usage alone (:meth:`get_normalized_splicing`).
+            * ``"decoder"``: the decoder's junction usage alone (``get_normalized_splicing``).
 
             ``delta`` (default 0.1) is a threshold on the absolute difference in junction usage. The paper also keeps
-            only junctions observed in at least 3 cells of each group; apply that with
-            :func:`~splicevi.filter_read_support` on the returned table (it does not change which junctions are significant).
+            only DS junctions whose ATSE has reads in at least 3 cells (metacells for metacell data) of each group.
+            Apply that with ``splicevi.filter_read_support`` on the returned table (it does not change which junctions
+            are significant).
         seed
             If given, ``scvi.settings.seed`` is set to this value before sampling, so that repeated runs give the
             same table. This seeds PyTorch, NumPy and Python's ``random`` for the whole session. Default ``None``
@@ -2037,8 +2041,8 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
     def add_decoder_covariates(self, n_covariates: int = 1) -> None:
         """Add zero-initialized covariate inputs to the first hidden layer of both decoders.
 
-        The model's output is unchanged until the covariate weights are trained (:meth:`finetune_decoders`). Recorded in
-        the model's init parameters (``n_decoder_covariates``), so :meth:`save` / :meth:`load` keep the inputs.
+        The model's output is unchanged until the covariate weights are trained (``finetune_decoders``). Recorded in
+        the model's init parameters (``n_decoder_covariates``), so ``save`` / ``load`` keep the inputs.
 
         Parameters
         ----------
@@ -2052,7 +2056,7 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
     def set_decoder_covariate(self, value) -> None:
         """Value of the decoder covariate input(s) used for every cell from now on (saved with the model).
 
-        After :meth:`finetune_decoders` the model decodes as query data (``value = 1.0``); set ``0.0`` to decode as the
+        After ``finetune_decoders`` the model decodes as query data (``value = 1.0``). Set ``0.0`` to decode as the
         reference data. Affects every decoder output: normalized expression / splicing, differential expression and
         differential splicing.
 
@@ -2107,11 +2111,11 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
     ) -> pd.DataFrame:
         """Adapt a trained model to a new atlas by fine-tuning only its decoders, plus one technology input.
 
-        Use when this model was trained on a reference atlas (e.g. Allen Brain, deep Smart-seq) and you want its
-        expression and splicing estimates for a new, sparser atlas of the same tissue (e.g. EasySci, single-nucleus 3')
-        without retraining from scratch. The encoders are not changed, so query cells are placed in the reference
-        latent space; the decoders learn the query data's expression and splicing levels. Defaults are the same as what's used in 
-        the paper's EasySci model.
+        Use when this model was trained on a reference atlas (e.g. Allen Brain (AB), deep full-length SMART-Seq v4) and
+        you want its expression and splicing estimates for a new, sparser atlas of the same tissue (e.g. EasySci,
+        single-nucleus) without retraining from scratch. The encoders are not changed, so query cells are placed in the
+        reference latent space, and the decoders learn the query data's expression and splicing levels. The defaults
+        are the settings used for the paper's EasySci model.
 
         What happens:
 
@@ -2126,14 +2130,15 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
            at the reference training mean for every cell, since the reference depth statistics do not describe the
            query data. The cross-modality gate is set open, as at the end of training.
         4. Each step uses ``n_query_per_step`` query cells and ``n_reference_per_step`` reference cells (the reference
-           "replay" keeps the decoders fitting the reference); loss = query loss + reference loss; Adam at ``lr``.
+           "replay" keeps the decoders fitting the reference). The loss is the query loss plus the reference loss, and
+           the optimizer is Adam at ``lr``.
         5. A random ``validation_fraction`` of the query cells is held out for early stopping (patience
            ``early_stopping_patience`` epochs, at most ``max_epochs``, optional wall-clock limit ``max_minutes``).
         6. The best state is restored and the model is left decoding as query data (decoder covariate =
-           ``query_covariate_value``), ready for :meth:`differential_splicing` etc. on the query cells.
+           ``query_covariate_value``), ready for ``differential_splicing`` etc. on the query cells.
 
-        Calling it again continues from the current weights with a fresh optimizer. Training a fine-tuned model with
-        :meth:`train` is not supported: every cell would get ``decoder_covariate_value``, so the covariate weights
+        Running it again continues from the current weights with a fresh optimizer. Training a fine-tuned model with
+        ``train`` is not supported: every cell would get ``decoder_covariate_value``, so the covariate weights
         would act as a plain bias.
 
         Parameters
@@ -2141,18 +2146,19 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
         query_mdata
             The new atlas (e.g. EasySci training metacells) in this model's gene and junction space (same genes, same
             junction ids and ATSE assignment), with the layers this model was trained on: expression counts
-            (``length_norm``; raw counts for UMI data), library size (``X_library_size``), junction and ATSE counts,
+            (``length_norm``, raw counts for UMI data), library size (``X_library_size``), junction and ATSE counts,
             ``junc_ratio`` and ``psi_mask``. If not yet set up, it is set up with this model's setup arguments (as
-            :meth:`load` does). The paper's reproduction code (SpliceVI-utils) shows how these files were built from the
+            ``load`` does). The paper's reproduction code (SpliceVI-utils) shows how these files were built from the
             model-ready data.
         reference_mdata
-            A replay set of the data this model was trained on (e.g. 20,000 Allen training cells), same layers.
+            A replay set of the data this model was trained on (e.g. 20,000 AB training cells), same layers.
         n_query_per_step, n_reference_per_step
             Query and reference cells per optimization step (paper: 32 and 128).
         lr
             Adam learning rate.
         max_epochs, early_stopping_patience
-            Epochs over the query training cells; stop when the validation loss has not improved for this many epochs.
+            Epochs over the query training cells, and the number of epochs without improvement of the validation
+            loss after which training stops.
         validation_fraction
             Share of query cells held out (never trained on) to decide when to stop.
         seed
@@ -2160,7 +2166,7 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
             ``set_torch_seed``, of torch's global random state (latent sampling and decoder dropout during
             fine-tuning). GPU arithmetic is not bit-deterministic, so reruns agree closely but not exactly.
         set_torch_seed
-            Call ``torch.manual_seed(seed)`` (changes torch's global random state). False when the caller seeded torch
+            Run ``torch.manual_seed(seed)`` (changes torch's global random state). False when the caller seeded torch
             already, e.g. before loading the model, as the paper's fine-tuning run did.
         max_minutes
             Optional wall-clock limit (the best state so far is kept). Keep it below a job's time limit.
@@ -2174,9 +2180,9 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
 
         Returns
         -------
-        Training history: one row per epoch (``epoch``, ``train_loss``, ``validation_loss``; epoch -1 = before
-        training). Also stored as ``finetune_history_``, with the settings and outcome in ``finetune_params_``; both
-        are saved by :meth:`save`.
+        Training history, one row per epoch (``epoch``, ``train_loss``, ``validation_loss``, with epoch -1 = before
+        training). Also stored as ``finetune_history_``, with the settings and outcome in ``finetune_params_``. Both
+        are saved by ``save``.
 
         Examples
         --------
@@ -2197,8 +2203,8 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
 
     @staticmethod
     def preset(name, atlas=None, joint=False):
-        """Settings of the paper's models (the class defaults equal ``preset("paper")``); see
-        :func:`splicevi.presets.preset`."""
+        """Settings of the paper's models (the class defaults equal ``preset("paper")``). See
+        ``splicevi.preset`` for the arguments."""
         from .presets import preset as _preset
         return _preset(name, atlas=atlas, joint=joint)
 
@@ -2206,7 +2212,7 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
     def setup_anndata(cls, adata: AnnData, **kwargs):
         """Not supported: SPLICEVI needs a MuData object with an ``"rna"`` and a ``"splicing"`` modality.
 
-        Use :meth:`setup_mudata`. (scvi-tools requires every model class to define this method.)
+        Use ``setup_mudata``. (scvi-tools requires every model class to define this method.)
         """
         raise NotImplementedError(
             "SPLICEVI works on MuData objects only. Put expression and splicing in a MuData with modalities 'rna' "

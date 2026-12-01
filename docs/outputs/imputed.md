@@ -6,7 +6,7 @@ A trained model can be applied to other cells with the same genes and junctions 
 
 ## Normalized expression
 
-`get_normalized_expression` returns the decoder-predicted normalized expression for each gene, analogous to scVI's $\rho_n$. This is the per-gene fraction of total expression predicted by the model, averaged over posterior samples if requested.
+`get_normalized_expression` returns the decoder-predicted normalized expression for each gene, analogous to scVI's $\rho_n$. This is the expression per unit of library size, averaged over posterior samples if requested. Because the observed library size is the size factor, the decoder's scale is a softplus rather than a softmax over genes, so the values do not sum to 1 over genes.
 
 ```python
 expr = model.get_normalized_expression(
@@ -25,7 +25,7 @@ quantity by default (`norm_expression_function="zinb_expected"`).
 
 ## Normalized splicing (decoder output)
 
-`get_normalized_splicing` returns the raw decoder-predicted PSI ($p_{nj}$) for each junction, the model's prediction based solely on the latent representation, before any smoothing toward observed counts.
+`get_normalized_splicing` returns the raw decoder-predicted PSI ($p_{nj}$) for each junction, the model's prediction from the latent representation (plus the decoder's depth and batch inputs), without the cell's own reads on the ATSE. In the paper, imputed PSI is this decoded PSI, with the ATSE masked from the encoder.
 
 ```python
 psi = model.get_normalized_splicing(

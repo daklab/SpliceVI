@@ -1,17 +1,17 @@
 """Fine-tune a trained SpliceVI model's decoders on new data, keeping its encoders (and so its latent space) fixed.
 
-The finetuning protocol of the paper's EasySci model: a model trained on a deep reference atlas (Allen Brain, Smart-seq) is
-adapted to a sparse query atlas (EasySci, single-nucleus 3') by training only its two decoders plus one zero-initialized
-decoder covariate input (technology: reference 0, query 1), on the query cells together with a replay set of reference
-cells so the decoders keep fitting the reference.
+This is the fine-tuning protocol of the paper's EasySci model. A model trained on a deep reference atlas (Allen Brain
+(AB), full-length SMART-Seq v4) is adapted to a sparse query atlas (EasySci, single-nucleus) by training only its two
+decoders plus one zero-initialized decoder covariate input (technology, reference 0 and query 1), on the query cells
+together with a replay set of reference cells so the decoders keep fitting the reference.
 
     model = SPLICEVI.load(reference_model_dir, adata=query_mdata)
     history = model.finetune_decoders(query_mdata, reference_mdata)
     model.save(out_dir)          # reloads with SPLICEVI.load(out_dir, adata=...), decoding as query data
 
 What is trained and what is kept from the reference model:
-- trained: both decoders in full (expression: hidden layers, scale head incl. per-gene offsets, zero-inflation head;
-  splicing: hidden layers and output layer) and the decoder covariate weights;
+- trained: both decoders in full (expression hidden layers, scale head incl. per-gene offsets and zero-inflation head,
+  splicing hidden layers and output layer) and the decoder covariate weights,
 - kept: the expression and splicing encoders, junction embeddings and latent mixing (so query cells are placed in the
   reference latent space), the population PSI and pool divisor of the deviation input, the per-ATSE concentrations and
   the gene dispersions. Re-learning the concentrations and dispersions on the query data was tested and
@@ -64,7 +64,7 @@ def finetune_decoders(
     query_covariate_value: float = 1.0,
     reference_covariate_value: float = 0.0,
 ) -> pd.DataFrame:
-    """See :meth:`splicevi.SPLICEVI.finetune_decoders` (the documented entry point)."""
+    """See ``splicevi.SPLICEVI.finetune_decoders`` (the documented entry point)."""
     module = model.module
     device = module.device
 

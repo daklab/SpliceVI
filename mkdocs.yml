@@ -33,6 +33,10 @@ theme:
 
 plugins:
   - search
+  # The tutorial notebooks are shown with the outputs saved in them (they are not run when the site is built)
+  - mkdocs-jupyter:
+      execute: false
+      include_source: true
   - mkdocstrings:
       handlers:
         python:
@@ -82,6 +86,8 @@ nav:
     - Latent Space: outputs/latent.md
     - Imputed Splicing & Expression: outputs/imputed.md
     - Differential Expression & Splicing: outputs/differential-splicing.md
+  - Tutorials:
+    - Transfer to a sparse atlas: tutorials/finetune_decoders_new_atlas.ipynb
   - API Reference:
     - SPLICEVI: api/splicevi.md
     - SPLICEVAE: api/splicevae.md

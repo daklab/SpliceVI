@@ -6,15 +6,21 @@ setting in one place:
 
     cfg = SPLICEVI.preset("paper", atlas="tms")
     SPLICEVI.setup_mudata(mdata, batch_key=cfg["setup"]["batch_key"], ...)
-    model = SPLICEVI(mdata, **cfg["init"]); model.train(**cfg["train"])
-    ds = filter_read_support(model.differential_splicing(adata=mdata, groupby=..., group1=..., group2=..., **cfg["ds"]), **cfg["ds_filter"])
+    model = SPLICEVI(mdata, **cfg["init"])
+    model.train(**cfg["train"])
+    ds = model.differential_splicing(adata=mdata, groupby=..., group1=..., group2=..., **cfg["ds"])
+    ds = filter_read_support(ds, **cfg["ds_filter"])
     de = model.differential_expression(adata=mdata, groupby=..., group1=..., group2=..., **cfg["de"])
 
-"paper" is the full-depth setting (Allen by default; atlas="tms" adds the batch key mouse.id and the adversarial batch
-classifier). "sparse" is the setting for EasySci-like depth; it equals "paper" unless joint=True (a reference atlas and
-a sparse atlas in one object: batch key technology, dispersion per batch). Neither preset uses the junction-usage
-pseudo-count term (psi_prior_pseudocount 0); it remains a model option.
-The values come from the stored records of the first replicate of each paper model; tests/test_presets.py checks them.
+"paper" is the full-depth setting (Allen Brain (AB) by default, and atlas="tms" adds the batch key mouse.id and the
+adversarial batch classifier). "sparse" is the setting for EasySci-like depth. It equals "paper" unless joint=True (a
+reference atlas and a sparse atlas in one object, with batch key technology and dispersion per batch). Neither preset
+uses the junction-usage pseudo-count term (psi_prior_pseudocount 0), which remains a model option. In the paper, the
+decoders' depth inputs were also fixed at the training mean in every comparison between groups, which the
+differential_splicing and differential_expression defaults do not do (except in a model fine-tuned with
+finetune_decoders).
+The values come from the stored records of the first replicate of each paper model, and tests/test_presets.py checks
+them.
 """
 import copy
 
@@ -92,12 +98,23 @@ _DE = {"norm_expression_function": "zinb_expected", "fdr_target": 0.05}
 
 
 def preset(name, atlas=None, joint=False):
-    """Return {"setup", "init", "train", "ds", "ds_filter", "de"} for a named preset.
+    """Return the settings of a named preset as dictionaries.
 
-    name: "paper" (full depth) or "sparse" (EasySci-like depth). Both use psi_prior_pseudocount 0.
-    atlas ("paper" only): None or "allen" gives the Allen settings (no batch key, no adversarial classifier). "tms" gives the TMS
-        settings (batch key mouse.id, adversarial classifier on z). The two models share every other setting.
-    joint ("sparse" only): True for a reference + sparse model on one object: batch key technology, dispersion gene-batch.
+    Parameters
+    ----------
+    name
+        ``"paper"`` (full depth) or ``"sparse"`` (EasySci-like depth). Both use ``psi_prior_pseudocount`` 0.
+    atlas
+        ``"paper"`` only. None or ``"allen"`` gives the Allen Brain (AB) settings (no batch key, no adversarial
+        classifier), and ``"tms"`` the Tabula Muris Senis (TMS) settings (batch key ``mouse.id``, adversarial
+        classifier on the latent). The two models share every other setting.
+    joint
+        ``"sparse"`` only. True for a reference and a sparse atlas in one object (batch key ``technology``,
+        dispersion ``gene-batch``).
+
+    Returns
+    -------
+    A dictionary with the keys ``"setup"``, ``"init"``, ``"train"``, ``"ds"``, ``"ds_filter"`` and ``"de"``.
     """
     if name not in ("paper", "sparse"):
         raise ValueError(f"unknown preset {name!r}; use 'paper' or 'sparse'")
@@ -116,6 +133,20 @@ def preset(name, atlas=None, joint=False):
 
 
 def filter_read_support(ds, min_units=3):
-    """Keep junctions observed in at least min_units cells (or metacells) of each group. Applied after the FDR step, so which
-    junctions are significant is unchanged."""
+    """Keep the junctions whose ATSE has reads in at least ``min_units`` cells (or metacells) of each group.
+
+    This is the paper's read-support rule for DS junctions. It is applied after the FDR step, so which junctions are
+    significant is unchanged.
+
+    Parameters
+    ----------
+    ds
+        Table returned by ``SPLICEVI.differential_splicing`` (uses ``n_obs_group1`` and ``n_obs_group2``).
+    min_units
+        Minimum number of cells (or metacells) with reads on the junction's ATSE in each group. Default 3.
+
+    Returns
+    -------
+    The rows of ``ds`` that pass the rule.
+    """
     return ds[(ds["n_obs_group1"] >= min_units) & (ds["n_obs_group2"] >= min_units)]

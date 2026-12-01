@@ -4,12 +4,12 @@ SpliceVI is a multimodal variational autoencoder that jointly models **gene expr
 
 ## Ecosystem overview
 
-SpliceVI and LeafletFA read the same splicing format, **SplicingDataset**, which ATSEmapper builds from junction reads.
+SpliceVI and LeafletFA read the same splicing format, **SplicingDataset**, which holds the per-cell junction and ATSE read counts for the ATSEs that ATSEmapper defines.
 
 ```mermaid
 flowchart TD
     A[BAM files per cell] --> B[regtools junction extract]
-    B --> C[ATSEmapper]
+    B --> C["ATSEmapper\n(table of ATSEs)"]
     C --> D["SplicingDataset.h5ad\ncell_by_junction_matrix\ncell_by_cluster_matrix"]
     D --> E[LeafletFA]
     D --> F[SpliceVI]
@@ -19,11 +19,11 @@ flowchart TD
 
 | Tool | Role | Repo | Docs |
 |------|------|------|------|
-| **ATSEmapper** | BAM files → SplicingDataset | [daklab/ATSEmapper](https://github.com/daklab/ATSEmapper) | |
-| **LeafletFA** | Beta-Dirichlet factor model for splicing programs | [daklab/LeafletFA](https://github.com/daklab/LeafletFA) | [docs](https://daklab.github.io/LeafletFA) |
+| **ATSEmapper** | regtools junction files → table of ATSEs | [daklab/ATSEmapper](https://github.com/daklab/ATSEmapper) | |
+| **LeafletFA** | Bayesian factor model of junction usage, with a Dirichlet-multinomial likelihood over the junction counts of each ATSE | [daklab/LeafletFA](https://github.com/daklab/LeafletFA) | [docs](https://daklab.github.io/LeafletFA) |
 | **SpliceVI** | Multimodal VAE (splicing + gene expression) | [daklab/SpliceVI](https://github.com/daklab/SpliceVI) | this site |
 
-ATSEmapper groups the junctions found by regtools into ATSEs and writes the read counts in this format.
+ATSEmapper groups the junctions found by regtools into ATSEs and writes them as a table (one row per ATSE, with junction coordinates, gene annotation and splice site usage). The per-cell junction and ATSE count matrices in the SplicingDataset format are then built with LeafletFA's utilities (see the [SplicingDataset](https://daklab.github.io/LeafletFA/data-layer/splicingdataset/) documentation).
 
 ## Quick install
 
