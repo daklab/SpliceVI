@@ -10,6 +10,9 @@ __pycache__/
 /wandb/
 /figures/
 
+# Files the transfer tutorial downloads when it is run in place
+/docs/tutorials/tutorial_data/
+
 # C extensions
 *.so
 
