@@ -2,42 +2,42 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://daklab.github.io/SpliceVI/</loc>
-         <lastmod>2026-12-01</lastmod>
+         <lastmod>2026-12-02</lastmod>
     </url>
     <url>
          <loc>https://daklab.github.io/SpliceVI/data-format/</loc>
-         <lastmod>2026-12-01</lastmod>
+         <lastmod>2026-12-02</lastmod>
     </url>
     <url>
          <loc>https://daklab.github.io/SpliceVI/getting-started/</loc>
-         <lastmod>2026-12-01</lastmod>
+         <lastmod>2026-12-02</lastmod>
     </url>
     <url>
          <loc>https://daklab.github.io/SpliceVI/api/splicevae/</loc>
-         <lastmod>2026-12-01</lastmod>
+         <lastmod>2026-12-02</lastmod>
     </url>
     <url>
          <loc>https://daklab.github.io/SpliceVI/api/splicevi/</loc>
-         <lastmod>2026-12-01</lastmod>
+         <lastmod>2026-12-02</lastmod>
     </url>
     <url>
          <loc>https://daklab.github.io/SpliceVI/models/splicevi/</loc>
-         <lastmod>2026-12-01</lastmod>
+         <lastmod>2026-12-02</lastmod>
     </url>
     <url>
          <loc>https://daklab.github.io/SpliceVI/outputs/differential-splicing/</loc>
-         <lastmod>2026-12-01</lastmod>
+         <lastmod>2026-12-02</lastmod>
     </url>
     <url>
          <loc>https://daklab.github.io/SpliceVI/outputs/imputed/</loc>
-         <lastmod>2026-12-01</lastmod>
+         <lastmod>2026-12-02</lastmod>
     </url>
     <url>
          <loc>https://daklab.github.io/SpliceVI/outputs/latent/</loc>
-         <lastmod>2026-12-01</lastmod>
+         <lastmod>2026-12-02</lastmod>
     </url>
     <url>
          <loc>https://daklab.github.io/SpliceVI/tutorials/finetune_decoders_new_atlas/</loc>
-         <lastmod>2026-12-01</lastmod>
+         <lastmod>2026-12-02</lastmod>
     </url>
 </urlset>

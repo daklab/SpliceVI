@@ -1145,7 +1145,7 @@
 <h2 id="how-it-works">How it works</h2>
 <p>Both DE and DS use <code>_de_core</code> from scvi-tools internally, in three steps.</p>
 <ol>
-<li><strong>Sample normalized values</strong> from the posterior for each cell in group 1 and group 2 separately, by passing cells through the encoder and then the relevant decoder (expression or splicing)</li>
+<li><strong>Sample normalized values</strong> from the posterior for each cell in group 1 and group 2 separately, by passing cells through the encoder and then the relevant decoder (expression or splicing), with every cell's depth inputs fixed at one common value (<a href="#notes">Notes</a>)</li>
 <li><strong>Compute a per-feature effect size</strong> from those posterior samples</li>
 <li><strong>Estimate the posterior probability</strong> that the effect size is at least <span class="arithmatex">\(\delta\)</span> in one direction (the <code>"change"</code> mode)</li>
 </ol>
@@ -1241,7 +1241,7 @@ minus group 1).</p>
 <h2 id="notes">Notes</h2>
 <ul>
 <li>In the paper, a DS junction is kept only when its ATSE has reads in at least three cells (metacells for metacell data) of each group (read-supported). Apply this with <code>splicevi.filter_read_support(ds_results, min_units=3)</code>, which does not change which junctions are significant.</li>
-<li>In the paper, the decoders' depth inputs were fixed at the training mean in every comparison between groups. <code>differential_splicing</code> and <code>differential_expression</code> use each cell's own depth inputs, except in a model fine-tuned with <code>finetune_decoders</code>, where they are already fixed.</li>
+<li>By default (<code>fix_depth_inputs=True</code>), both methods set every cell's depth inputs to the decoders (genes detected, junctions observed and library size) to their mean over the cells of <code>adata</code>, standardized with the training constants, so the groups are compared at one common depth, as in the paper. On the data the model was trained on, this mean is the training mean. A model fine-tuned with <code>finetune_decoders</code> already has its depth inputs fixed at the reference training mean. With <code>fix_depth_inputs=False</code>, each cell's own depth inputs are used.</li>
 <li>Both methods support <code>batch_correction=True</code> to marginalize over batch effects when comparing groups.</li>
 <li><code>proba_ds</code> / <code>proba_de</code> are Monte Carlo estimates. Pass <code>seed=</code> (for example <code>seed=0</code>) to get the same table every time.</li>
 <li>Features with equal posterior probability keep their order in the data, both in the row order of the DE table and in which of them are significant when they are tied at the FDR cutoff, so the results are the same on every machine.</li>

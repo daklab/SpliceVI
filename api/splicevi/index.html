@@ -1705,10 +1705,9 @@ reconstructs the data (zero-inflated negative binomial for expression, Dirichlet
 each ATSE for splicing). It wraps the <code>SPLICEVAE</code> module (<code>splicevi.splicevae.SPLICEVAE</code>).</p>
 <p>The defaults are the settings of the paper's models, so <code>SPLICEVI(mdata)</code> followed by <code>model.train()</code> trains
 the paper's model. <code>preset</code> returns the same settings as dictionaries, with the variants for a batch key
-(<code>atlas="tms"</code>) and for a reference plus a sparse atlas (<code>"sparse"</code>, <code>joint=True</code>). In the paper, the
-decoders' depth inputs were also fixed at the training mean in every comparison between groups.
-<code>differential_splicing</code> and <code>differential_expression</code> use each cell's own depth inputs, except in a model
-fine-tuned with <code>finetune_decoders</code>, where they are already fixed.</p>
+(<code>atlas="tms"</code>) and for a reference plus a sparse atlas (<code>"sparse"</code>, <code>joint=True</code>). Like the paper,
+<code>differential_splicing</code> and <code>differential_expression</code> fix the decoders' depth inputs at one common value for
+every cell by default (<code>fix_depth_inputs</code>).</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -2465,7 +2464,7 @@ the model's init parameters (<code>n_decoder_covariates</code>), so <code>save</
 
 
 <h4 id="splicevi.SPLICEVI.differential_expression" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">differential_expression</span><span class="p">(</span><span class="n">adata</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">groupby</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">group1</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">group2</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">idx1</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">idx2</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s1">&#39;change&#39;</span><span class="p">,</span> <span class="n">delta</span><span class="o">=</span><span class="mf">0.25</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">all_stats</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">batch_correction</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">batchid1</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">batchid2</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fdr_target</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">silent</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">norm_expression_function</span><span class="o">=</span><span class="s1">&#39;zinb_expected&#39;</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></code>
+            <code class="highlight language-python"><span class="n">differential_expression</span><span class="p">(</span><span class="n">adata</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">groupby</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">group1</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">group2</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">idx1</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">idx2</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s1">&#39;change&#39;</span><span class="p">,</span> <span class="n">delta</span><span class="o">=</span><span class="mf">0.25</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">all_stats</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">batch_correction</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">batchid1</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">batchid2</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fdr_target</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">silent</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">norm_expression_function</span><span class="o">=</span><span class="s1">&#39;zinb_expected&#39;</span><span class="p">,</span> <span class="n">fix_depth_inputs</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></code>
 
 </h4>
 
@@ -2473,9 +2472,8 @@ the model's init parameters (<code>n_decoder_covariates</code>), so <code>save</
     <div class="doc doc-contents ">
 
         <p>Differential expression analysis.</p>
-<p>Performs differential gene expression analysis using normalized gene expression estimates. Each cell's own depth
-inputs are used, except in a model fine-tuned with <code>finetune_decoders</code>, where they are fixed. In the paper,
-the depth inputs were fixed at the training mean in every comparison between groups.</p>
+<p>Performs differential gene expression analysis using normalized gene expression estimates. By default the
+decoders' depth inputs are fixed at one common value for every cell (<code>fix_depth_inputs</code>), as in the paper.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -2779,6 +2777,28 @@ are decoded on each group in <code>group1</code> and <code>group2</code>, respec
           </tr>
           <tr class="doc-section-item">
             <td>
+                <code>fix_depth_inputs</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If True (default), every cell's depth inputs to the decoders (detected genes, observed junctions, library
+size) are set to their mean over the cells of <code>adata</code>, standardized with the training constants, so the
+groups are compared at one common depth. This is how the paper compared groups. On the data the model was
+trained on, this mean is the training mean. A model fine-tuned with <code>finetune_decoders</code> already has its
+depth inputs fixed at the reference training mean, so the option changes nothing there. If False, each
+cell's own depth inputs are used. Ignored for a model without decoder depth inputs
+(<code>decoder_depth_covariates=False</code>).</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
                 <code>seed</code>
             </td>
             <td>
@@ -2865,7 +2885,7 @@ leaves the random state as it is.</p>
 
 
 <h4 id="splicevi.SPLICEVI.differential_splicing" class="doc doc-heading">
-            <code class="highlight language-python"><span class="n">differential_splicing</span><span class="p">(</span><span class="n">adata</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">groupby</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">group1</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">group2</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">idx1</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">idx2</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s1">&#39;change&#39;</span><span class="p">,</span> <span class="n">delta</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">all_stats</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">batch_correction</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">batchid1</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">batchid2</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fdr_target</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">silent</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">norm_splicing_function</span><span class="o">=</span><span class="s1">&#39;dm_posterior_sample&#39;</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></code>
+            <code class="highlight language-python"><span class="n">differential_splicing</span><span class="p">(</span><span class="n">adata</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">groupby</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">group1</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">group2</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">idx1</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">idx2</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s1">&#39;change&#39;</span><span class="p">,</span> <span class="n">delta</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">all_stats</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">batch_correction</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">batchid1</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">batchid2</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fdr_target</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">silent</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">norm_splicing_function</span><span class="o">=</span><span class="s1">&#39;dm_posterior_sample&#39;</span><span class="p">,</span> <span class="n">fix_depth_inputs</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></code>
 
 </h4>
 
@@ -2874,9 +2894,8 @@ leaves the random state as it is.</p>
 
         <p>Differential splicing analysis.</p>
 <p>Compares each junction's usage between two groups of cells, by default with draws from each cell's
-Dirichlet-multinomial posterior (the decoded usage combined with the cell's reads). Each cell's own depth inputs
-are used, except in a model fine-tuned with <code>finetune_decoders</code>, where they are fixed. In the paper, the depth
-inputs were fixed at the training mean in every comparison between groups.</p>
+Dirichlet-multinomial posterior (the decoded usage combined with the cell's reads). By default the decoders'
+depth inputs are fixed at one common value for every cell (<code>fix_depth_inputs</code>), as in the paper.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -3174,6 +3193,28 @@ are significant).</p>
             </td>
             <td>
                   <code>&#39;dm_posterior_sample&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>fix_depth_inputs</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If True (default), every cell's depth inputs to the decoders (detected genes, observed junctions, library
+size) are set to their mean over the cells of <code>adata</code>, standardized with the training constants, so the
+groups are compared at one common depth. On the data the model was
+trained on, this mean is the training mean. A model fine-tuned with <code>finetune_decoders</code> already has its
+depth inputs fixed at the reference training mean, so the option changes nothing there. If False, each
+cell's own depth inputs are used. Ignored for a model without decoder depth inputs
+(<code>decoder_depth_covariates=False</code>).</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
             </td>
           </tr>
           <tr class="doc-section-item">

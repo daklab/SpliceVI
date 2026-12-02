@@ -1099,7 +1099,7 @@
 quantity by default (<code>norm_expression_function="zinb_expected"</code>).</p>
 <hr />
 <h2 id="normalized-splicing-decoder-output">Normalized splicing (decoder output)</h2>
-<p><code>get_normalized_splicing</code> returns the raw decoder-predicted PSI (<span class="arithmatex">\(p_{nj}\)</span>) for each junction, the model's prediction from the latent representation (plus the decoder's depth and batch inputs), without the cell's own reads on the ATSE. In the paper, imputed PSI is this decoded PSI, with the ATSE masked from the encoder.</p>
+<p><code>get_normalized_splicing</code> returns the raw decoder-predicted PSI (<span class="arithmatex">\(p_{nj}\)</span>) for each junction, the model's prediction from the latent representation (plus the cell's own depth inputs and batch), without the cell's own reads on the ATSE. In the paper, imputed PSI is this decoded PSI, with the ATSE masked from the encoder.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">psi</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">get_normalized_splicing</span><span class="p">(</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="n">adata</span><span class="o">=</span><span class="n">mdata</span><span class="p">,</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="n">n_samples</span><span class="o">=</span><span class="mi">25</span><span class="p">,</span>
