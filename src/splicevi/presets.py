@@ -15,10 +15,9 @@ setting in one place:
 "paper" is the full-depth setting (Allen Brain (AB) by default, and atlas="tms" adds the batch key mouse.id and the
 adversarial batch classifier). "sparse" is the setting for EasySci-like depth. It equals "paper" unless joint=True (a
 reference atlas and a sparse atlas in one object, with batch key technology and dispersion per batch). Neither preset
-uses the junction-usage pseudo-count term (psi_prior_pseudocount 0), which remains a model option. In the paper, the
-decoders' depth inputs were also fixed at the training mean in every comparison between groups, which the
-differential_splicing and differential_expression defaults do not do (except in a model fine-tuned with
-finetune_decoders).
+uses the junction-usage pseudo-count term (psi_prior_pseudocount 0), which remains a model option. As in the paper,
+"ds" and "de" fix the decoders' depth inputs at one common value for every cell (fix_depth_inputs, the default of
+differential_splicing and differential_expression).
 The values come from the stored records of the first replicate of each paper model, and tests/test_presets.py checks
 them.
 """
@@ -92,9 +91,9 @@ _TRAIN = {'max_epochs': 300,
  'datasplitter_kwargs': None,
  'plan_kwargs': None}
 
-_DS = {"norm_splicing_function": "dm_posterior_sample", "delta": 0.1, "fdr_target": 0.05}
+_DS = {"norm_splicing_function": "dm_posterior_sample", "delta": 0.1, "fdr_target": 0.05, "fix_depth_inputs": True}
 _DS_FILTER = {"min_units": 3}
-_DE = {"norm_expression_function": "zinb_expected", "fdr_target": 0.05}
+_DE = {"norm_expression_function": "zinb_expected", "fdr_target": 0.05, "fix_depth_inputs": True}
 
 
 def preset(name, atlas=None, joint=False):

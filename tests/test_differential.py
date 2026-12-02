@@ -1,9 +1,10 @@
-"""Tests of differential expression and splicing: FDR significance with tied probabilities, the seed argument, and the
-errors for unsupported input. Uses the small random MuData of small_data.py, so it runs anywhere (CPU, a few seconds)."""
+"""Tests of differential expression and splicing: FDR significance with tied probabilities, the seed argument, the
+depth inputs fixed at their mean, and the errors for unsupported input. Uses the small random MuData of small_data.py, so it runs anywhere (CPU, a few seconds)."""
 import anndata as ad
 import numpy as np
 import pandas as pd
 import pytest
+import torch
 from scvi.model.base._de_core import _fdr_de_prediction
 
 from splicevi import SPLICEVI
@@ -63,6 +64,32 @@ def test_differential_expression_is_sorted_with_ties_in_feature_order(trained):
     for _, tied in table.groupby("proba_de", sort=False):
         positions = [gene_position[name] for name in tied.index]
         assert positions == sorted(positions)
+
+
+def test_depth_inputs_are_fixed_at_their_mean_and_restored(trained):
+    model, mdata = trained
+    module = model.module
+    loader = model._make_data_loader(adata=mdata, batch_size=mdata.n_obs, shuffle=False)
+    tensors = next(iter(loader))
+    with torch.no_grad():
+        own = module.inference(**module._get_inference_input(tensors))["depth_cov"]
+        with model._depth_inputs_fixed_at_mean(mdata) as mean_inputs:
+            fixed = module.inference(**module._get_inference_input(tensors))["depth_cov"]
+
+    # Every cell gets the mean of the cells' own standardized depth inputs, and the module is restored afterwards
+    np.testing.assert_allclose(mean_inputs.numpy(), own.mean(0).numpy(), atol=1e-5)
+    assert torch.equal(fixed, mean_inputs.expand_as(fixed))
+    assert "inference" not in module.__dict__
+
+
+def test_fix_depth_inputs_changes_the_decoded_groups_only_when_asked(trained):
+    model, mdata = trained
+    arguments = dict(groupby="group", group1="a", group2="b", seed=3, silent=True)
+    fixed = model.differential_splicing(mdata, **arguments)
+    own = model.differential_splicing(mdata, fix_depth_inputs=False, **arguments)
+    assert not np.allclose(fixed["est_prob1"], own["est_prob1"])
+    assert "inference" not in model.module.__dict__
+    pd.testing.assert_frame_equal(model.differential_splicing(mdata, fix_depth_inputs=True, **arguments), fixed)
 
 
 def test_unknown_splicing_estimate_is_an_error(trained):

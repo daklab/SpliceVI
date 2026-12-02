@@ -10,7 +10,7 @@ For full background on the statistical framework, see the [scvi-tools differenti
 
 Both DE and DS use `_de_core` from scvi-tools internally, in three steps.
 
-1. **Sample normalized values** from the posterior for each cell in group 1 and group 2 separately, by passing cells through the encoder and then the relevant decoder (expression or splicing)
+1. **Sample normalized values** from the posterior for each cell in group 1 and group 2 separately, by passing cells through the encoder and then the relevant decoder (expression or splicing), with every cell's depth inputs fixed at one common value ([Notes](#notes))
 2. **Compute a per-feature effect size** from those posterior samples
 3. **Estimate the posterior probability** that the effect size is at least $\delta$ in one direction (the `"change"` mode)
 
@@ -95,7 +95,7 @@ ds_results = model.differential_splicing(
 ## Notes
 
 - In the paper, a DS junction is kept only when its ATSE has reads in at least three cells (metacells for metacell data) of each group (read-supported). Apply this with `splicevi.filter_read_support(ds_results, min_units=3)`, which does not change which junctions are significant.
-- In the paper, the decoders' depth inputs were fixed at the training mean in every comparison between groups. `differential_splicing` and `differential_expression` use each cell's own depth inputs, except in a model fine-tuned with `finetune_decoders`, where they are already fixed.
+- By default (`fix_depth_inputs=True`), both methods set every cell's depth inputs to the decoders (genes detected, junctions observed and library size) to their mean over the cells of `adata`, standardized with the training constants, so the groups are compared at one common depth, as in the paper. On the data the model was trained on, this mean is the training mean. A model fine-tuned with `finetune_decoders` already has its depth inputs fixed at the reference training mean. With `fix_depth_inputs=False`, each cell's own depth inputs are used.
 - Both methods support `batch_correction=True` to marginalize over batch effects when comparing groups.
 - `proba_ds` / `proba_de` are Monte Carlo estimates. Pass `seed=` (for example `seed=0`) to get the same table every time.
 - Features with equal posterior probability keep their order in the data, both in the row order of the DE table and in which of them are significant when they are tied at the FDR cutoff, so the results are the same on every machine.

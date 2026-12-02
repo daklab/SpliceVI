@@ -115,9 +115,9 @@ junction read counts, is on the [data format page](https://daklab.github.io/Spli
   paper's model, training and test settings. `SPLICEVI.preset("paper", atlas="tms")` returns them as dictionaries,
   with the variant used for the Tabula Muris Senis models (batch correction over mice). `SPLICEVI.preset("sparse")`
   gives the settings of the models for sparse data.
-- **Depth inputs in comparisons.** In the paper, the decoders' depth inputs were fixed at the training mean in every
-  comparison between groups. `differential_splicing` and `differential_expression` use each cell's own depth inputs,
-  except in a model fine-tuned with `finetune_decoders`, where they are already fixed.
+- **Depth inputs in comparisons.** As in the paper, `differential_splicing` and `differential_expression` set every
+  cell's depth inputs to the decoders to their mean over the cells of `adata`, so the groups are compared at one common
+  depth (`fix_depth_inputs=True`, the default). On the training data this is the training mean.
 - **Differential splicing** compares junction usage between the groups. Each junction is scored by the posterior
   probability that ΔPSI is at least `delta` (default 0.1) in one direction, and DS junctions are those significant at a posterior
   expected false discovery rate of `fdr_target` (default 0.05). By default

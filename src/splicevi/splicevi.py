@@ -319,10 +319,9 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
 
     The defaults are the settings of the paper's models, so ``SPLICEVI(mdata)`` followed by ``model.train()`` trains
     the paper's model. ``preset`` returns the same settings as dictionaries, with the variants for a batch key
-    (``atlas="tms"``) and for a reference plus a sparse atlas (``"sparse"``, ``joint=True``). In the paper, the
-    decoders' depth inputs were also fixed at the training mean in every comparison between groups.
-    ``differential_splicing`` and ``differential_expression`` use each cell's own depth inputs, except in a model
-    fine-tuned with ``finetune_decoders``, where they are already fixed.
+    (``atlas="tms"``) and for a reference plus a sparse atlas (``"sparse"``, ``joint=True``). Like the paper,
+    ``differential_splicing`` and ``differential_expression`` fix the decoders' depth inputs at one common value for
+    every cell by default (``fix_depth_inputs``).
 
     Parameters
     ----------
@@ -1660,6 +1659,69 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
             index=adata.obs_names[indices],
         )
 
+    # --- Depth inputs fixed at their mean, for comparisons between groups ---
+
+    def _mean_depth_inputs(self, adata: MuData) -> torch.Tensor:
+        """The mean over the cells of ``adata`` of the three depth inputs of the decoders (log1p detected genes, log1p
+        observed junctions, log1p library size), standardized with the training constants of the model."""
+        manager = self.get_anndata_manager(adata, required=True)
+        registry = manager.data_registry
+
+        # The three depth values of every cell, from the registered fields that SPLICEVAE.inference reads
+        expression_info = registry[REGISTRY_KEYS.X_KEY]
+        expression_data = adata[expression_info.mod_key]
+        expression = (expression_data.layers[expression_info.attr_key] if expression_info.attr_name == "layers"
+                      else expression_data.X)
+        mask_info = registry["psi_observed_mask"]
+        observed_mask = adata[mask_info.mod_key].layers[mask_info.attr_key]
+        detected_genes = np.asarray((expression > 0).sum(axis=1)).ravel().astype(np.float64)
+        observed_junctions = np.asarray((sp.csr_matrix(observed_mask) > 0).sum(axis=1)).ravel().astype(np.float64)
+        if REGISTRY_KEYS.SIZE_FACTOR_KEY in registry:
+            library_size = manager.get_from_registry(REGISTRY_KEYS.SIZE_FACTOR_KEY)
+            library_size = np.asarray(library_size).ravel().astype(np.float64)
+        else:
+            library_size = np.asarray(expression.sum(axis=1)).ravel().astype(np.float64)
+
+        # Standardized as SPLICEVAE.inference standardizes them, then averaged over the cells
+        raw = np.log1p(np.column_stack([detected_genes, observed_junctions, library_size]))
+        module = self.module
+        standardized = (raw - module.depth_cov_mean.cpu().numpy()) / module.depth_cov_std.cpu().numpy()
+        return torch.as_tensor(standardized.mean(0), dtype=module.depth_cov_mean.dtype)
+
+    @contextmanager
+    def _depth_inputs_fixed_at_mean(self, adata: MuData, fix_depth_inputs: bool = True):
+        """Context manager: inside the block, every cell's depth inputs to the decoders are their mean over the cells
+        of ``adata`` (``_mean_depth_inputs``), so decoded outputs are compared at one common depth. The module's own
+        inference step is restored afterwards. Does nothing when ``fix_depth_inputs`` is False or the model has no
+        decoder depth inputs. Yields the fixed values, or None when nothing is fixed."""
+        module = self.module
+        if not (fix_depth_inputs and getattr(module, "decoder_depth_covariates", False)):
+            yield None
+            return
+        mean_inputs = self._mean_depth_inputs(adata)
+        own_inference = module.inference
+
+        def inference_with_mean_depth(*args, **kwargs):
+            """The module's inference step, with the depth inputs in its output replaced by mean_inputs."""
+            outputs = own_inference(*args, **kwargs)
+            depth = outputs.get("depth_cov") if isinstance(outputs, dict) else None
+            if depth is not None:
+                depth = depth.clone()
+                depth[..., :3] = mean_inputs.to(depth.device, depth.dtype)
+                outputs["depth_cov"] = depth
+            return outputs
+
+        # Replace the inference step on this module instance only, and put the previous one back on exit
+        previous = module.__dict__.get("inference")
+        module.inference = inference_with_mean_depth
+        try:
+            yield mean_inputs
+        finally:
+            if previous is not None:
+                module.inference = previous
+            else:
+                del module.inference
+
     @de_dsp.dedent
     @torch.inference_mode()
     def differential_expression(
@@ -1680,14 +1742,14 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
         fdr_target: float = 0.05,
         silent: bool = False,
         norm_expression_function: Literal["decoder", "zinb_expected", "zinb_posterior_mean", "zinb_posterior_sample"] = "zinb_expected",
+        fix_depth_inputs: bool = True,
         seed: int | None = None,
         **kwargs,
     ) -> pd.DataFrame:
         r"""Differential expression analysis.
 
-        Performs differential gene expression analysis using normalized gene expression estimates. Each cell's own depth
-        inputs are used, except in a model fine-tuned with ``finetune_decoders``, where they are fixed. In the paper,
-        the depth inputs were fixed at the training mean in every comparison between groups.
+        Performs differential gene expression analysis using normalized gene expression estimates. By default the
+        decoders' depth inputs are fixed at one common value for every cell (``fix_depth_inputs``), as in the paper.
 
         Parameters
         ----------
@@ -1722,6 +1784,14 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
               uncertainty enters ``proba_de``.
 
             The two posterior options need ``gene_likelihood="zinb"``.
+        fix_depth_inputs
+            If True (default), every cell's depth inputs to the decoders (detected genes, observed junctions, library
+            size) are set to their mean over the cells of ``adata``, standardized with the training constants, so the
+            groups are compared at one common depth. This is how the paper compared groups. On the data the model was
+            trained on, this mean is the training mean. A model fine-tuned with ``finetune_decoders`` already has its
+            depth inputs fixed at the reference training mean, so the option changes nothing there. If False, each
+            cell's own depth inputs are used. Ignored for a model without decoder depth inputs
+            (``decoder_depth_covariates=False``).
         seed
             If given, ``scvi.settings.seed`` is set to this value before sampling, so that repeated runs give the
             same table. This seeds PyTorch, NumPy and Python's ``random`` for the whole session. Default ``None``
@@ -1776,27 +1846,30 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
             scrna_raw_counts_properties,
             var_idx=np.arange(adata.shape[1])[: self.n_genes],
         )
-        result = _de_core(
-            adata_manager=self.get_anndata_manager(adata, required=True),
-            model_fn=model_fn,
-            representation_fn=None,
-            groupby=groupby,
-            group1=group1,
-            group2=group2,
-            idx1=idx1,
-            idx2=idx2,
-            all_stats=all_stats,
-            all_stats_fn=all_stats_fn,
-            col_names=col_names,
-            mode=mode,
-            batchid1=batchid1,
-            batchid2=batchid2,
-            delta=delta,
-            batch_correction=batch_correction,
-            fdr=fdr_target,
-            silent=silent,
-            **kwargs,
-        )
+
+        # Decoded with every cell's depth inputs at their mean over adata, unless fix_depth_inputs is False
+        with self._depth_inputs_fixed_at_mean(adata, fix_depth_inputs):
+            result = _de_core(
+                adata_manager=self.get_anndata_manager(adata, required=True),
+                model_fn=model_fn,
+                representation_fn=None,
+                groupby=groupby,
+                group1=group1,
+                group2=group2,
+                idx1=idx1,
+                idx2=idx2,
+                all_stats=all_stats,
+                all_stats_fn=all_stats_fn,
+                col_names=col_names,
+                mode=mode,
+                batchid1=batchid1,
+                batchid2=batchid2,
+                delta=delta,
+                batch_correction=batch_correction,
+                fdr=fdr_target,
+                silent=silent,
+                **kwargs,
+            )
         return _sort_and_flag_stably(result, col_names, mode, fdr_target)
 
 
@@ -1820,15 +1893,15 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
         fdr_target: float = 0.05,
         silent: bool = False,
         norm_splicing_function: Literal["decoder", "dm_posterior_mean", "dm_posterior_sample"] = "dm_posterior_sample",
+        fix_depth_inputs: bool = True,
         seed: int | None = None,
         **kwargs,
     ) -> pd.DataFrame:
         r"""Differential splicing analysis.
 
         Compares each junction's usage between two groups of cells, by default with draws from each cell's
-        Dirichlet-multinomial posterior (the decoded usage combined with the cell's reads). Each cell's own depth inputs
-        are used, except in a model fine-tuned with ``finetune_decoders``, where they are fixed. In the paper, the depth
-        inputs were fixed at the training mean in every comparison between groups.
+        Dirichlet-multinomial posterior (the decoded usage combined with the cell's reads). By default the decoders'
+        depth inputs are fixed at one common value for every cell (``fix_depth_inputs``), as in the paper.
 
         Parameters
         ----------
@@ -1861,6 +1934,14 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
             only DS junctions whose ATSE has reads in at least 3 cells (metacells for metacell data) of each group.
             Apply that with ``splicevi.filter_read_support`` on the returned table (it does not change which junctions
             are significant).
+        fix_depth_inputs
+            If True (default), every cell's depth inputs to the decoders (detected genes, observed junctions, library
+            size) are set to their mean over the cells of ``adata``, standardized with the training constants, so the
+            groups are compared at one common depth. On the data the model was
+            trained on, this mean is the training mean. A model fine-tuned with ``finetune_decoders`` already has its
+            depth inputs fixed at the reference training mean, so the option changes nothing there. If False, each
+            cell's own depth inputs are used. Ignored for a model without decoder depth inputs
+            (``decoder_depth_covariates=False``).
         seed
             If given, ``scvi.settings.seed`` is set to this value before sampling, so that repeated runs give the
             same table. This seeds PyTorch, NumPy and Python's ``random`` for the whole session. Default ``None``
@@ -1976,28 +2057,30 @@ class SPLICEVI(VAEMixin, UnsupervisedTrainingMixin, BaseModelClass, ArchesMixin)
         # of scvi-tools' default log2 fold-change, so `delta` means "minimum |ΔPSI|".
         kwargs.setdefault("change_fn", _psi_absolute_change_fn)
 
-        result = _de_core(
-            adata_manager=self.get_anndata_manager(adata, required=True),
-            model_fn=model_fn,
-            representation_fn=None,
-            groupby=groupby,
-            group1=group1,
-            group2=group2,
-            idx1=idx1,
-            idx2=idx2,
-            all_stats=all_stats,
-            all_stats_fn=all_stats_fn,
-            col_names=col_names,
-            mode=mode,
-            batchid1=batchid1,
-            batchid2=batchid2,
-            delta=delta,
-            batch_correction=batch_correction,
-            fdr=fdr_target,
-            silent=silent,
-            pseudocounts=1e-6,
-            **kwargs,
-        )
+        # Decoded with every cell's depth inputs at their mean over adata, unless fix_depth_inputs is False
+        with self._depth_inputs_fixed_at_mean(adata, fix_depth_inputs):
+            result = _de_core(
+                adata_manager=self.get_anndata_manager(adata, required=True),
+                model_fn=model_fn,
+                representation_fn=None,
+                groupby=groupby,
+                group1=group1,
+                group2=group2,
+                idx1=idx1,
+                idx2=idx2,
+                all_stats=all_stats,
+                all_stats_fn=all_stats_fn,
+                col_names=col_names,
+                mode=mode,
+                batchid1=batchid1,
+                batchid2=batchid2,
+                delta=delta,
+                batch_correction=batch_correction,
+                fdr=fdr_target,
+                silent=silent,
+                pseudocounts=1e-6,
+                **kwargs,
+            )
         result = _sort_and_flag_stably(result, col_names, mode, fdr_target)
         result = pd.DataFrame(
             {

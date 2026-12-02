@@ -22,7 +22,7 @@ Both decoders also take the cell's depth values and, optionally, a batch covaria
 
 ### Depth inputs to the decoders
 
-Three per-cell depth values, log(1 + genes detected), log(1 + junctions observed) and log(1 + library size), standardized with constants from the training cells, enter the first layer of both decoders (`decoder_depth_covariates=True`, the default). They never enter the encoders, so the latent does not have to encode sequencing depth to reconstruct the data. In the paper, the depth inputs were fixed at the training mean for comparisons between groups of cells and when the model was transferred to another dataset, so decoded expression and junction usage are compared at a common depth. `finetune_decoders` fixes them in the same way, while `differential_splicing` and `differential_expression` use each cell's own depth inputs ([Differential Expression & Splicing](../outputs/differential-splicing.md)).
+Three per-cell depth values, log(1 + genes detected), log(1 + junctions observed) and log(1 + library size), standardized with constants from the training cells, enter the first layer of both decoders (`decoder_depth_covariates=True`, the default). They never enter the encoders, so the latent does not have to encode sequencing depth to reconstruct the data. In the paper, the depth inputs were fixed at the training mean for comparisons between groups of cells and when the model was transferred to another dataset, so decoded expression and junction usage are compared at a common depth. `finetune_decoders` fixes them at the reference training mean. `differential_splicing` and `differential_expression` fix them by default at their mean over the cells of `adata`, which on the training data is the training mean (`fix_depth_inputs=True`, see [Differential Expression & Splicing](../outputs/differential-splicing.md)).
 
 ### Splicing encoder
 
@@ -93,9 +93,8 @@ The two per-modality posteriors are combined into a single joint posterior befor
 | `variance_mixing` | `squared` | How the two posterior variances combine into the joint variance |
 
 These defaults are the settings of the paper's models. `SPLICEVI.preset("paper")` returns the same values, including
-the training settings. In the paper, the decoders' depth inputs were also fixed at the training mean in every comparison
-between groups. `differential_splicing` and `differential_expression` use each cell's own depth inputs, except in a
-model fine-tuned with `finetune_decoders`, where they are already fixed.
+the training settings. As in the paper, `differential_splicing` and `differential_expression` fix the decoders' depth
+inputs at one common value for every cell by default (`fix_depth_inputs=True`).
 
 ---
 
