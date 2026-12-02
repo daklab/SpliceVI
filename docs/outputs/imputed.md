@@ -25,7 +25,7 @@ quantity by default (`norm_expression_function="zinb_expected"`).
 
 ## Normalized splicing (decoder output)
 
-`get_normalized_splicing` returns the raw decoder-predicted PSI ($p_{nj}$) for each junction, the model's prediction from the latent representation (plus the decoder's depth and batch inputs), without the cell's own reads on the ATSE. In the paper, imputed PSI is this decoded PSI, with the ATSE masked from the encoder.
+`get_normalized_splicing` returns the raw decoder-predicted PSI ($p_{nj}$) for each junction, the model's prediction from the latent representation (plus the cell's own depth inputs and batch), without the cell's own reads on the ATSE. In the paper, imputed PSI is this decoded PSI, with the ATSE masked from the encoder.
 
 ```python
 psi = model.get_normalized_splicing(
